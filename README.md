@@ -32,11 +32,28 @@ In Claude Code, run these commands one at a time:
 
 Then start a new session.
 
+## Update
+
+Claude Code does not update this plugin automatically by default. To get a new version, run these commands in a terminal:
+
+```bash
+claude plugin marketplace update ste100-default
+```
+
+```bash
+claude plugin update ste100@ste100-default
+```
+
+Then start a new session.
+
+To get new versions automatically, run `/plugin`, open **Marketplaces**, select `ste100-default`, and enable auto-update.
+
 ## Before you install
 
 - The plugin forces its output style while it is enabled. It **overrides your `outputStyle` setting**. To go back, disable the plugin.
 - If two enabled plugins force an output style, Claude Code uses only one of them.
 - The style is an instruction to the model. Nothing enforces it.
+- Replies can be slightly longer. The style makes sentences shorter and clearer, not the whole reply. In a test with 6 prompts and 6 runs each, replies had about 5% more words.
 - The style does not apply to subagents, except forks. A document that a subagent writes may not follow it.
 
 ## Use the rewrite skill
@@ -77,6 +94,8 @@ Add the text of [snippets/AGENTS.md](snippets/AGENTS.md) to 1 of these files:
 | OpenCode | `~/.config/opencode/AGENTS.md` | `AGENTS.md` |
 | Antigravity | `~/.gemini/AGENTS.md` | `AGENTS.md` |
 | Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` |
+
+**Warning for OpenCode:** OpenCode reads `~/.claude/CLAUDE.md` only if `~/.config/opencode/AGENTS.md` does not exist. If you create that `AGENTS.md` file, OpenCode stops reading your global `CLAUDE.md`. If you need those instructions in OpenCode, copy them into the new file too.
 
 For example, this command adds the rules for all your Codex projects. Run it only once, because it appends the text each time.
 
