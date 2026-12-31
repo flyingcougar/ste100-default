@@ -38,7 +38,7 @@ When the user asks for a check only, do not rewrite the file. List each problem 
 ## Keep these unchanged
 
 - Code, identifiers, commands, config, log lines, and quoted error messages.
-- Required templates, field names, headings, heading levels, and spec formats (OpenSpec: `### Requirement:` and `#### Scenario:`, with `WHEN` / `THEN`).
+- Required templates, field names, headings, heading levels, and spec formats (OpenSpec: `## ADDED Requirements` in a change, then `### Requirement:` and `#### Scenario:`, with `WHEN` / `THEN`).
 - The obligation words `must`, `shall`, `should`, and `may`, in any letter case.
 
 ## Examples

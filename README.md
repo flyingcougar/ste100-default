@@ -32,6 +32,20 @@ In Claude Code, run these commands one at a time:
 
 Then start a new session.
 
+## Update
+
+Claude Code does not update this plugin automatically by default. To get a new version, run these commands in a terminal:
+
+```bash
+claude plugin marketplace update ste100-default
+```
+
+```bash
+claude plugin update ste100@ste100-default
+```
+
+Then start a new session.
+
 ## Before you install
 
 - The plugin forces its output style while it is enabled. It **overrides your `outputStyle` setting**. To go back, disable the plugin.
@@ -77,6 +91,8 @@ Add the text of [snippets/AGENTS.md](snippets/AGENTS.md) to 1 of these files:
 | OpenCode | `~/.config/opencode/AGENTS.md` | `AGENTS.md` |
 | Antigravity | `~/.gemini/AGENTS.md` | `AGENTS.md` |
 | Gemini CLI | `~/.gemini/GEMINI.md` | `GEMINI.md` |
+
+**Warning for OpenCode:** OpenCode reads `~/.claude/CLAUDE.md` only if `~/.config/opencode/AGENTS.md` does not exist. If you create that `AGENTS.md` file, OpenCode stops reading your global `CLAUDE.md`. If you need those instructions in OpenCode, copy them into the new file too.
 
 For example, this command adds the rules for all your Codex projects. Run it only once, because it appends the text each time.
 
