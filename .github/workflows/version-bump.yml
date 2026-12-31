@@ -1,0 +1,43 @@
+name: Version bump
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version-bump:
+    runs-on: ubuntu-latest
+    steps:
+      # Checks out the PR merged into main, so HEAD^1 is the current main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check that the plugin version increased
+        run: |
+          # Only these paths ship with the plugin. A paths filter on the trigger
+          # would leave a required check pending, so skip here instead.
+          if git diff --quiet HEAD^1 HEAD -- .claude-plugin output-styles skills; then
+            echo "No plugin files changed, so no version bump is needed."
+            exit 0
+          fi
+
+          file=.claude-plugin/plugin.json
+          old=$(git show "HEAD^1:$file" | jq -r .version)
+          new=$(jq -r .version "$file")
+
+          if ! [[ $new =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error file=$file::Version '$new' is not in the form X.Y.Z."
+            exit 1
+          fi
+
+          highest=$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -n 1)
+          if [[ $new == "$old" || $new != "$highest" ]]; then
+            echo "::error file=$file::Version must be higher than $old on main, but this PR has $new."
+            exit 1
+          fi
+
+          echo "Version increased: $old -> $new"
