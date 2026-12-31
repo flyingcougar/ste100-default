@@ -6,9 +6,16 @@
 why is this slow? SELECT * FROM orders WHERE DATE(created_at) = '2026-01-01';
 ~~~~
 
-## Plugin off
+## Replies
 
-~~~~markdown
+<table>
+<tr>
+<th width="50%">Plugin off</th>
+<th width="50%">Plugin on</th>
+</tr>
+<tr>
+<td valign="top">
+
 Wrapping the column in `DATE()` usually stops the database from using an index on `created_at`, so it computes `DATE(created_at)` for every row and scans the whole table.
 
 Filter on a range over the raw column instead:
@@ -29,11 +36,10 @@ CREATE INDEX idx_orders_created_at ON orders (created_at);
 - **`SELECT *`:** this is a smaller cost, but list only the columns you need if the rows are wide.
 
 To confirm the fix, run `EXPLAIN` on both versions. You should see a full or sequential scan change to an index or range scan. If it's still slow, send me the plan, your database and the table definition.
-~~~~
 
-## Plugin on
+</td>
+<td valign="top">
 
-~~~~markdown
 `DATE(created_at)` applies a function to the column, so the database usually cannot use a normal index on `created_at`. It must then compute the date for each row in `orders`.
 
 Compare the column to a range instead:
@@ -54,4 +60,7 @@ CREATE INDEX idx_orders_created_at ON orders (created_at);
 - **Large results:** If many rows match, the query can stay slow, and the database may choose a full scan. `SELECT *` adds cost, so select only the columns that you need.
 
 To confirm the cause, run `EXPLAIN` on both queries (`EXPLAIN QUERY PLAN` in SQLite). If the new query is still slow, send me the plan and the name of your database.
-~~~~
+
+</td>
+</tr>
+</table>

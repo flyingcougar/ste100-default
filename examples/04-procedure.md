@@ -6,9 +6,16 @@
 I committed a secret to git and pushed it. What do I do?
 ~~~~
 
-## Plugin off
+## Replies
 
-~~~~markdown
+<table>
+<tr>
+<th width="50%">Plugin off</th>
+<th width="50%">Plugin on</th>
+</tr>
+<tr>
+<td valign="top">
+
 **Revoke or rotate the secret now, before touching git.** Once pushed, assume it's compromised, especially on a public repo, where bots can find it within minutes. Rewriting history doesn't undo that.
 
 1. **Revoke it** at the provider (AWS, GitHub, Stripe, your database, etc.) and issue a new one. Put the new one in an environment variable, a secrets manager, or a git-ignored file.
@@ -38,11 +45,10 @@ I committed a secret to git and pushed it. What do I do?
 To prevent a repeat, turn on your host's push protection and add a pre-commit scanner such as [gitleaks](https://github.com/gitleaks/gitleaks).
 
 What kind of secret was it, and is the repo public or private? I can narrow the steps from that. Don't paste the secret itself here.
-~~~~
 
-## Plugin on
+</td>
+<td valign="top">
 
-~~~~markdown
 **Revoke or rotate the secret now.** Assume that someone has already copied it. Deleting the file or rewriting history does not make the secret safe again.
 
 ## Do these steps now
@@ -83,4 +89,7 @@ This step is worth doing if the repository is public, a policy requires it, or t
 The secret can remain in forks, other clones, and cached commit or pull request views. On GitHub, you can ask GitHub Support to remove cached views and pull request references. This does not clean other people's forks or clones.
 
 If you tell me the type of secret, the host, and whether the repository is public, I can make these steps specific to your case. **Do not paste the secret here.**
-~~~~
+
+</td>
+</tr>
+</table>

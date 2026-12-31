@@ -9,9 +9,16 @@ def get(u):
     return db.execute(q)[0]
 ~~~~
 
-## Plugin off
+## Replies
 
-~~~~markdown
+<table>
+<tr>
+<th width="50%">Plugin off</th>
+<th width="50%">Plugin on</th>
+</tr>
+<tr>
+<td valign="top">
+
 **This has a SQL injection vulnerability, so fix that before merging.** `u` is concatenated straight into the query. Passing `"1 OR 1=1"` returns an arbitrary user, and depending on the database and driver, `UNION` or stacked queries could expose or destroy other data.
 
 ```python
@@ -29,11 +36,10 @@ Other issues:
 - **`select *`:** this can leak sensitive columns such as password hashes to callers, and the row shape changes with the schema. List the columns you need.
 - **Naming:** `get` and `u` say nothing about what is fetched or what's expected.
 - **Authorization:** if `u` comes from a request, check that the caller is allowed to read that user. Parameterizing won't stop someone from requesting another user's ID.
-~~~~
 
-## Plugin on
+</td>
+<td valign="top">
 
-~~~~markdown
 **This code has a SQL injection vulnerability. Fix it before you use the code.**
 
 ### Problems
@@ -57,4 +63,7 @@ The `?` placeholder works with `sqlite3`. Other drivers may use a different plac
 The type hint `int` does not check the value at run time. If `user_id` comes from a request, validate it there.
 
 Also check that the caller has permission to read this user. This function does not check permission, so the check must occur somewhere else.
-~~~~
+
+</td>
+</tr>
+</table>

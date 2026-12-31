@@ -6,9 +6,16 @@
 How does a load balancer decide where to send a request?
 ~~~~
 
-## Plugin off
+## Replies
 
-~~~~markdown
+<table>
+<tr>
+<th width="50%">Plugin off</th>
+<th width="50%">Plugin on</th>
+</tr>
+<tr>
+<td valign="top">
+
 A load balancer decides in two steps: it works out which servers are eligible, then picks one using a balancing algorithm.
 
 **1. Filtering the pool**
@@ -32,11 +39,10 @@ A load balancer decides in two steps: it works out which servers are eligible, t
 - **Slow start and draining:** new servers ramp up gradually, and servers being removed finish existing requests but get no new ones.
 
 Round robin or least connections is a common default. Least connections usually copes better when some requests take much longer than others.
-~~~~
 
-## Plugin on
+</td>
+<td valign="top">
 
-~~~~markdown
 A load balancer chooses a server in 2 stages: it removes servers that cannot take traffic, then it applies a selection algorithm to the rest.
 
 **1. Health checks**
@@ -64,4 +70,7 @@ With simple hashing, a change in the number of servers moves most keys to a diff
 **Sticky sessions**
 
 Some applications keep user session data in the memory of one server. The load balancer can then use a cookie or the client IP to send that user to the same server. This can cause uneven load, and the user can lose the session if that server fails. A shared session store avoids the need for sticky sessions.
-~~~~
+
+</td>
+</tr>
+</table>
