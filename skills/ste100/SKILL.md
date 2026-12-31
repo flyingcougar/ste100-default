@@ -26,7 +26,7 @@ Use this skill to change or check text that already exists.
 
 1. Read the full text for meaning. Do not rewrite before you know what it must say.
 2. Find each place that breaks a rule.
-3. Rewrite each place. Keep every fact, condition, number, hedge, and scope qualifier.
+3. Rewrite each place. Keep every fact, condition, number, hedge, and scope qualifier. Keep the strength of each obligation: "escalation should take place" becomes "ops should escalate", not "ops must escalate".
 4. Show the result. For a short text, show only the new text. For many changes, add a table with 3 columns: rule, original, rewrite.
 5. If the text already follows the rules, say so. Do not change it.
 6. List each place that you did not simplify, with the reason.
@@ -38,8 +38,8 @@ When the user asks for a check only, do not rewrite the file. List each problem 
 ## Keep these unchanged
 
 - Code, identifiers, commands, config, log lines, and quoted error messages.
-- Required templates, field names, headings, and spec formats such as `WHEN` / `THEN` scenarios.
-- The obligation words `MUST`, `SHALL`, `SHOULD`, and `MAY`.
+- Required templates, field names, headings, heading levels, and spec formats (OpenSpec: `### Requirement:` and `#### Scenario:`, with `WHEN` / `THEN`).
+- The obligation words `must`, `shall`, `should`, and `may`, in any letter case.
 
 ## Examples
 
