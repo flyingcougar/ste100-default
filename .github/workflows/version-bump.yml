@@ -11,13 +11,10 @@ jobs:
   version-bump:
     runs-on: ubuntu-latest
     steps:
-      # Plain git, because the repository settings do not allow external actions.
-      # GITHUB_SHA is the PR merged into main, so HEAD^1 is the current main.
-      - name: Check out the merge commit
-        run: |
-          git clone --quiet --depth 1 --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch --quiet --depth 2 origin "$GITHUB_SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      # Checks out the PR merged into main, so HEAD^1 is the current main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Check that the plugin version increased
         run: |
