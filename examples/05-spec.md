@@ -8,13 +8,10 @@ Write an OpenSpec requirement with 2 scenarios: a user account locks after 5 fai
 
 ## Replies
 
-<table>
-<tr>
-<th width="50%">Plugin off</th>
-<th width="50%">Plugin on</th>
-</tr>
-<tr>
-<td valign="top">
+Select a title to close or open that reply.
+
+<details open>
+<summary><b>Plugin off</b></summary>
 
 ```markdown
 ## ADDED Requirements
@@ -37,8 +34,10 @@ The system SHALL lock a user account when 5 failed login attempts occur for that
 
 The requirement doesn't say how a lock ends (after a timeout, by password reset, or by an admin), so I left that out. You'll probably want to specify it before implementing.
 
-</td>
-<td valign="top">
+</details>
+
+<details open>
+<summary><b>Plugin on</b></summary>
 
 ### Requirement: Account lockout after failed logins
 
@@ -58,6 +57,4 @@ The system SHALL lock a user account after 5 failed login attempts for that acco
 
 This requirement does not specify how long the lock lasts or how a user unlocks the account. Add a separate requirement if you need to define this behavior.
 
-</td>
-</tr>
-</table>
+</details>

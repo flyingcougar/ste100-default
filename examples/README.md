@@ -1,6 +1,6 @@
 # Examples
 
-Each file shows 1 prompt and 2 replies side by side: plugin off on the left, plugin on on the right.
+Each file shows 1 prompt and 2 replies, with the plugin off and on. Short replies are side by side. Long replies are one above the other, and you can close each one.
 
 The replies are real model output. They are not edited. Each prompt ran 1 time for each case, so a new run gives different text. Read the replies as samples, not as proof.
 

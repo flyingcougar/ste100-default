@@ -8,13 +8,10 @@ I committed a secret to git and pushed it. What do I do?
 
 ## Replies
 
-<table>
-<tr>
-<th width="50%">Plugin off</th>
-<th width="50%">Plugin on</th>
-</tr>
-<tr>
-<td valign="top">
+Select a title to close or open that reply.
+
+<details open>
+<summary><b>Plugin off</b></summary>
 
 **Revoke or rotate the secret now, before touching git.** Once pushed, assume it's compromised, especially on a public repo, where bots can find it within minutes. Rewriting history doesn't undo that.
 
@@ -46,8 +43,10 @@ To prevent a repeat, turn on your host's push protection and add a pre-commit sc
 
 What kind of secret was it, and is the repo public or private? I can narrow the steps from that. Don't paste the secret itself here.
 
-</td>
-<td valign="top">
+</details>
+
+<details open>
+<summary><b>Plugin on</b></summary>
 
 **Revoke or rotate the secret now.** Assume that someone has already copied it. Deleting the file or rewriting history does not make the secret safe again.
 
@@ -90,6 +89,4 @@ The secret can remain in forks, other clones, and cached commit or pull request 
 
 If you tell me the type of secret, the host, and whether the repository is public, I can make these steps specific to your case. **Do not paste the secret here.**
 
-</td>
-</tr>
-</table>
+</details>

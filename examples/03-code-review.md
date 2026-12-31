@@ -11,13 +11,10 @@ def get(u):
 
 ## Replies
 
-<table>
-<tr>
-<th width="50%">Plugin off</th>
-<th width="50%">Plugin on</th>
-</tr>
-<tr>
-<td valign="top">
+Select a title to close or open that reply.
+
+<details open>
+<summary><b>Plugin off</b></summary>
 
 **This has a SQL injection vulnerability, so fix that before merging.** `u` is concatenated straight into the query. Passing `"1 OR 1=1"` returns an arbitrary user, and depending on the database and driver, `UNION` or stacked queries could expose or destroy other data.
 
@@ -37,8 +34,10 @@ Other issues:
 - **Naming:** `get` and `u` say nothing about what is fetched or what's expected.
 - **Authorization:** if `u` comes from a request, check that the caller is allowed to read that user. Parameterizing won't stop someone from requesting another user's ID.
 
-</td>
-<td valign="top">
+</details>
+
+<details open>
+<summary><b>Plugin on</b></summary>
 
 **This code has a SQL injection vulnerability. Fix it before you use the code.**
 
@@ -64,6 +63,4 @@ The type hint `int` does not check the value at run time. If `user_id` comes fro
 
 Also check that the caller has permission to read this user. This function does not check permission, so the check must occur somewhere else.
 
-</td>
-</tr>
-</table>
+</details>
