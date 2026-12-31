@@ -1,0 +1,15 @@
+{
+  "name": "ste100-default",
+  "description": "Simplified Technical English for coding agents.",
+  "owner": {
+    "name": "Szymon Scharmach",
+    "url": "https://github.com/flyingcougar"
+  },
+  "plugins": [
+    {
+      "name": "ste100",
+      "source": "./",
+      "description": "Simplified Technical English, on by default for technical work."
+    }
+  ]
+}
