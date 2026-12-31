@@ -46,6 +46,8 @@ claude plugin update ste100@ste100-default
 
 Then start a new session.
 
+To get new versions automatically, run `/plugin`, open **Marketplaces**, select `ste100-default`, and enable auto-update.
+
 ## Before you install
 
 - The plugin forces its output style while it is enabled. It **overrides your `outputStyle` setting**. To go back, disable the plugin.
