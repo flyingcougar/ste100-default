@@ -8,7 +8,7 @@ Write an OpenSpec requirement with 2 scenarios: a user account locks after 5 fai
 
 ## Replies
 
-The "on" reply is from version 0.2.0. It is the first of 4 runs. The `## ADDED Requirements` heading is in 3 of the 4 replies, but not in this one. The rule that a locked account rejects logins is also in 3 of the 4 replies. Check that a specification is complete before you use it.
+The "on" reply is from version 0.2.0. It is the first of 6 runs. Check that a specification is complete before you use it.
 
 Select a title to close or open that reply.
 
@@ -41,24 +41,23 @@ The requirement doesn't say how a lock ends (after a timeout, by password reset,
 <details open>
 <summary><b>Plugin on</b></summary>
 
-### Requirement: Account lockout after failed logins
+## ADDED Requirements
 
-The system SHALL lock a user account when that account has 5 failed login attempts within 10 minutes. While the account is locked, the system SHALL reject each login attempt for that account.
+### Requirement: Account lock after repeated failed logins
+The system SHALL lock a user account when the account has 5 failed login attempts within 10 minutes.
 
-#### Scenario: Fifth failed login within 10 minutes locks the account
-
-- **WHEN** a user account has 4 failed login attempts in the last 10 minutes
-- **AND** another login attempt for that account fails
+#### Scenario: Fifth failed login within 10 minutes
+- **GIVEN** a user account has 4 failed login attempts in the last 10 minutes
+- **WHEN** a fifth login attempt for that account fails
 - **THEN** the system SHALL lock the account
-- **AND** the system SHALL reject subsequent login attempts, including attempts with the correct password
+- **AND** the system SHALL reject subsequent login attempts while the account is locked, including attempts with the correct password
 
-#### Scenario: Failed logins spread over more than 10 minutes do not lock the account
-
-- **GIVEN** a user account is not locked and has 4 failed login attempts
-- **AND** the oldest of these attempts is more than 10 minutes old
+#### Scenario: Failed logins spread over more than 10 minutes
+- **GIVEN** a user account has 4 failed login attempts, and the oldest attempt is more than 10 minutes old
+- **AND** the other 3 attempts are within the last 10 minutes
 - **WHEN** another login attempt for that account fails
 - **THEN** the system SHALL NOT lock the account
 
-Your description does not say how a lock ends, so I did not specify it. Decide whether the lock expires after a set time, or needs a password reset or an administrator. Then add that behavior as a requirement.
+I assumed that the 10 minutes is a rolling window and that a locked account also rejects the correct password. The requirement does not say how the account unlocks (after a set time, by password reset, or by an administrator), so decide that and add it as a separate requirement.
 
 </details>

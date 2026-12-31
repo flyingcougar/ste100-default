@@ -12,7 +12,7 @@ Model: `claude-sonnet-5-6`. The "on" reply in the specification example is from 
 | [Debugging](02-debugging.md) | 164 | 164 |
 | [Code review](03-code-review.md) | 228 | 249 |
 | [Procedure](04-procedure.md) | 333 | 347 |
-| [Specification](05-spec.md) | 197 | 197 |
+| [Specification](05-spec.md) | 197 | 200 |
 | [Rewrite](06-rewrite.md) | 20 | 44 |
 | [Casual chat](07-casual.md) | 31 | 28 |
 

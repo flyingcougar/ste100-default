@@ -53,6 +53,7 @@ To get new versions automatically, run `/plugin`, open **Marketplaces**, select 
 - The plugin forces its output style while it is enabled. It **overrides your `outputStyle` setting**. To go back, disable the plugin.
 - If two enabled plugins force an output style, Claude Code uses only one of them.
 - The style is an instruction to the model. Nothing enforces it.
+- Replies can be slightly longer. The style makes sentences shorter and clearer, not the whole reply. In a test with 6 prompts and 6 runs each, replies had about 5% more words.
 - The style does not apply to subagents, except forks. A document that a subagent writes may not follow it.
 
 ## Use the rewrite skill
