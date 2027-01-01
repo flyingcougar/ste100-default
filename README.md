@@ -14,42 +14,31 @@ Prompt: "I committed a secret to git and pushed it. What do I do?"
 
 These are the parts of the 2 replies about the git history:
 
-<table>
-<tr>
-<th width="50%">Plugin off</th>
-<th width="50%">Plugin on</th>
-</tr>
-<tr>
-<td valign="top">
+**Plugin off**
 
-4. **Optionally, scrub the history.** This matters less once the secret is dead. Use [git-filter-repo](https://github.com/newren/git-filter-repo) on a fresh clone:
+> 4. **Optionally, scrub the history.** This matters less once the secret is dead. Use [git-filter-repo](https://github.com/newren/git-filter-repo) on a fresh clone:
+>
+>    ```sh
+>    # replacements.txt contains the old secret, one per line
+>    git filter-repo --sensitive-data-removal --replace-text ../replacements.txt
+>    git push --force --mirror origin
+>    ```
+>
+>    `--sensitive-data-removal` needs a recent version (2.47+). A force push rewrites shared history, so tell collaborators first. They should re-clone, because merging from an old clone can bring the secret back. Delete `replacements.txt` afterwards.
 
-   ```sh
-   # replacements.txt contains the old secret, one per line
-   git filter-repo --sensitive-data-removal --replace-text ../replacements.txt
-   git push --force --mirror origin
-   ```
+**Plugin on**
 
-   `--sensitive-data-removal` needs a recent version (2.47+). A force push rewrites shared history, so tell collaborators first. They should re-clone, because merging from an old clone can bring the secret back. Delete `replacements.txt` afterwards.
-
-</td>
-<td valign="top">
-
-**Warning:** This rewrites history and needs a force push. It can destroy other people's work, so tell your team first and ask them to push their work and stop pushing.
-
-1. Install [`git-filter-repo`](https://github.com/newren/git-filter-repo).
-2. Make a fresh clone, and `cd` into it.
-3. Create a file `../replacements.txt`, outside the repository, that contains the secret on one line.
-4. Run `git filter-repo --replace-text ../replacements.txt`. To remove a whole file instead, run `git filter-repo --invert-paths --path path/to/file`.
-5. Add the remote again with `git remote add origin <url>`, because `git filter-repo` removes it.
-6. Run `git push --force --all origin`.
-7. Run `git push --force --tags origin`.
-8. Delete `../replacements.txt`.
-9. Tell your team to clone again. A push from an old clone can bring the secret back.
-
-</td>
-</tr>
-</table>
+> **Warning:** This rewrites history and needs a force push. It can destroy other people's work, so tell your team first and ask them to push their work and stop pushing.
+>
+> 1. Install [`git-filter-repo`](https://github.com/newren/git-filter-repo).
+> 2. Make a fresh clone, and `cd` into it.
+> 3. Create a file `../replacements.txt`, outside the repository, that contains the secret on one line.
+> 4. Run `git filter-repo --replace-text ../replacements.txt`. To remove a whole file instead, run `git filter-repo --invert-paths --path path/to/file`.
+> 5. Add the remote again with `git remote add origin <url>`, because `git filter-repo` removes it.
+> 6. Run `git push --force --all origin`.
+> 7. Run `git push --force --tags origin`.
+> 8. Delete `../replacements.txt`.
+> 9. Tell your team to clone again. A push from an old clone can bring the secret back.
 
 With the plugin on, the warning comes before the force push, and most steps have 1 action. With the plugin off, the warning comes after the command.
 
