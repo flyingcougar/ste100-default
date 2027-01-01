@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading effort test</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--soft:light-dark(#eef4fa,#14253a);--line:light-dark(#c3d0de,#34495f);--mute:light-dark(#4c5f75,#a5b5c7);--act:light-dark(#0b5cad,#7cc0f5);--on-act:light-dark(#fff,#0b1726)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:34px;line-height:1.1;margin:0 0 12px}h2{font-size:22px;line-height:1.25;margin:32px 0 8px}
+section[hidden]{display:none}
+button,.file{font:inherit;min-height:44px;padding:8px 20px;border-radius:8px;border:1px solid var(--act);background:var(--act);color:var(--on-act);cursor:pointer}
+button.plain,.file{background:transparent;color:var(--act)}button:disabled{opacity:.45;cursor:default}
+.file{display:inline-block}.file input{position:absolute;opacity:0;width:1px}
+:focus-visible,.file:focus-within{outline:3px solid var(--act);outline-offset:2px}
+label.field,fieldset{display:block;margin:0 0 20px;border:0;padding:0}legend,label.field{font-weight:600}
+fieldset label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:8px;font-weight:400;cursor:pointer}
+fieldset label:has(:checked){background:var(--soft);border-color:var(--act)}fieldset input{margin-top:7px}
+input[type=text]{display:block;font:inherit;width:100%;max-width:320px;height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.mute{color:var(--mute);font-size:15px}
+.ask{background:var(--soft);border-radius:10px;padding:14px 18px;margin:12px 0 24px;white-space:pre-wrap;overflow-wrap:anywhere}
+.scale{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:16px}.scale button{padding:0}
+.ends{display:flex;justify-content:space-between;gap:20px}
+progress{width:100%;height:8px;accent-color:var(--act)}
+pre,.scroll{overflow-x:auto}pre{background:var(--soft);padding:14px;border-radius:8px;font-size:14px;line-height:1.5}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}pre code{font-size:1em;overflow-wrap:normal}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+#reply h1,#reply h2,#reply h3{font-size:20px;margin:24px 0 8px}#reply li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+  <h1>Reading effort test</h1>
+  <p>You will read technical answers, one at a time. After each answer, you rate the effort and answer 3 questions about it. The test compares 2 versions of the answers. It does not test you.</p>
+  <ul>
+    <li>Read at your normal speed, until you understand the answer. You cannot go back to it.</li>
+    <li>Use only what the answer says. If you do not know, choose "I do not know".</li>
+    <li>Stay on this page while you read. You can take a break between 2 answers.</li>
+  </ul>
+  <form id="setup">
+    <label class="field">Reader code (not your name)<input type="text" id="reader" name="reader" required maxlength="30" autocomplete="off"></label>
+    <fieldset><legend>Group (the test organizer gives you this)</legend>
+      <label><input type="radio" name="group" value="A" id="ga" required>A</label>
+      <label><input type="radio" name="group" value="B" id="gb">B</label></fieldset>
+    <fieldset><legend>Length</legend>
+      <label><input type="radio" name="length" value="12" id="l12" checked>12 answers, about 25 minutes</label>
+      <label><input type="radio" name="length" value="24" id="l24">24 answers, about 50 minutes</label></fieldset>
+    <fieldset><legend>Is English your first language?</legend>
+      <label><input type="radio" name="english" value="yes" id="ey" required>Yes</label>
+      <label><input type="radio" name="english" value="no" id="en">No</label></fieldset>
+    <button>Start with a practice answer</button>
+  </form>
+  <h2>For the organizer</h2>
+  <p>Collect the result file from each reader, then compare them here. The files stay on your computer.</p>
+  <label class="file">Compare result files<input type="file" id="files" multiple accept=".json,application/json"></label>
+  <p id="fileerror" role="alert"></p>
+</section>
+
+<section id="prompt" hidden>
+  <p class="mute count"></p><progress class="bar"></progress>
+  <p id="note"></p>
+  <h2>Someone asked this question</h2>
+  <div class="ask"></div>
+  <p class="mute">The timer starts when you show the answer.</p>
+  <button id="show">Show the answer</button>
+</section>
+
+<section id="read" hidden>
+  <div class="ask"></div>
+  <div id="reply"></div>
+  <div class="row"><button id="done">I understand it. Hide the answer</button></div>
+</section>
+
+<section id="effort" hidden>
+  <h2>How much mental effort did you need to read and understand this answer?</h2>
+  <div class="scale" id="scale"></div>
+  <div class="ends mute"><span>1: very, very low</span><span>9: very, very high</span></div>
+</section>
+
+<section id="quiz" hidden>
+  <h2>What did the answer say?</h2>
+  <form id="questions"></form>
+</section>
+
+<section id="end" hidden>
+  <h1>Thank you</h1>
+  <p>Send the result file to the test organizer.</p>
+  <div class="row"><button id="save">Download the result file</button><button id="copy" class="plain">Copy the result</button></div>
+  <p id="copied" role="status"></p>
+  <h2>Your averages</h2>
+  <div id="own"></div>
+  <div class="row"><button id="reset" class="plain">Delete this result and start again</button></div>
+</section>
+
+<section id="compare" hidden>
+  <h1 id="verdict"></h1>
+  <div id="group"></div>
+  <div class="row"><button id="back" class="plain">Back</button></div>
+</section>
+</main>
+
+<script type="application/json" id="data">{
+ "practice": {
+  "prompt": "What is the difference between `git fetch` and `git pull`?",
+  "off": "`git fetch` downloads new commits, branches and tags from a remote and updates your remote-tracking branches (such as `origin/main`). It doesn't touch your local branches or your working files.\n\n`git pull` runs `git fetch` and then integrates the upstream branch into your current branch, by merge or rebase depending on your configuration or flags (`--rebase`, `--no-rebase`, `--ff-only`). If your branch and the remote have diverged and you haven't chosen a method, recent Git versions stop and ask you to pick one.\n\nTo look at incoming changes before integrating them:\n\n```sh\ngit fetch\ngit log HEAD..@{u}     # incoming commits\ngit diff HEAD...@{u}   # incoming changes\ngit merge @{u}         # or: git rebase @{u}\n```\n\nFetch is always safe for your own work. Pull changes your current branch and can produce conflicts. If you want pull to update only when no merge or rebase is needed, use `git pull --ff-only`.",
+  "on": "`git fetch` downloads new commits and refs from the remote and updates your remote-tracking branches, such as `origin/main`. It does not change your local branches or your working files.\n\n`git pull` runs `git fetch` and then integrates the upstream branch into your current branch. Depending on your configuration and options, it does this with a fast-forward, a merge, or a rebase. It changes your working files and can cause conflicts.\n\nTo examine the incoming commits before you integrate them, fetch first. This command assumes that your upstream branch is configured:\n\n```sh\ngit fetch\ngit log HEAD..@{u}\n```",
+  "questions": [
+   {
+    "q": "What happens to your local branches and working files when you run only a fetch?",
+    "options": [
+     "Both are left as they were before",
+     "Local branches move, but files stay the same",
+     "Files are updated, but local branches stay the same",
+     "Both are updated to match the remote"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "After a fetch, which references are updated to reflect the remote's state?",
+    "options": [
+     "Your local branches that have an upstream",
+     "The remote-tracking branches, like origin/main",
+     "Only the branch that is currently checked out",
+     "The branches stored on the remote server"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What does a pull do beyond what a fetch does?",
+    "options": [
+     "Uploads your local commits to the remote branch",
+     "Deletes local branches that were removed remotely",
+     "Combines the upstream branch into your current one",
+     "Updates every local branch to match its upstream"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "index": {
+  "prompt": "Our Postgres table `orders` has 80 million rows and is live in production. I need to add an index on `customer_id`. How do I do it safely?",
+  "off": "Use `CREATE INDEX CONCURRENTLY`, which builds the index without blocking reads or writes. A plain `CREATE INDEX` would block all writes for the whole build.\n\n**1. Check first**\n\n```sql\n-- Is there already an index covering this?\nSELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'orders';\n\n-- Is this a partitioned table? 'p' means yes (see below)\nSELECT relkind FROM pg_class WHERE oid = 'orders'::regclass;\n\n-- Long-running transactions will stall the build\nSELECT pid, now() - xact_start AS age, state, query\nFROM pg_stat_activity\nWHERE xact_start IS NOT NULL\nORDER BY age DESC;\n```\n\nAlso make sure you have free disk space for the index plus temporary sort files and extra WAL. Several times the final index size is a comfortable margin; for a single `bigint` column at 80M rows, the index is likely around 0.5–2 GB.\n\n**2. Build it**\n\nRun this in `psql`, outside a transaction block:\n\n```sql\nSET statement_timeout = 0;\nSET lock_timeout = 0;\nSET maintenance_work_mem = '1GB';  -- adjust to the server's spare RAM\n\nCREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders (customer_id);\n```\n\nIf you use a migration tool, disable its transaction wrapper for this migration (e.g. `disable_ddl_transaction!` in Rails, `atomic = False` in Django). Run it from a session that won't drop, such as inside `tmux`, and preferably at low traffic, since it adds I/O and CPU load.\n\n**3. Watch progress**\n\n```sql\nSELECT phase, blocks_done, blocks_total, lockers_done, lockers_total, current_locker_pid\nFROM pg_stat_progress_create_index;\n```\n\nIf it sits in a \"waiting for...\" phase, `current_locker_pid` shows which session it is waiting on. Also keep an eye on replica lag and disk usage.\n\n**4. Verify**\n\nA failed or cancelled concurrent build leaves behind an `INVALID` index, which queries don't use but writes still maintain.\n\n```sql\nSELECT indisvalid FROM pg_index\nWHERE indexrelid = 'idx_orders_customer_id'::regclass;\n```\n\nIf it returns `false`, drop it and retry:\n\n```sql\nDROP INDEX CONCURRENTLY idx_orders_customer_id;\n```\n\nAvoid `IF NOT EXISTS` on retries, because it will silently skip over an invalid index.\n\nThen confirm the planner uses it:\n\n```sql\nEXPLAIN SELECT * FROM orders WHERE customer_id = 12345;\n```\n\n**If `orders` is partitioned**\n\nYou can't use `CONCURRENTLY` on the parent. Instead:\n\n1. Create the parent index with `CREATE INDEX ... ON ONLY orders (customer_id)`.\n2. Build an index on each partition with `CONCURRENTLY`.\n3. Attach each one with `ALTER INDEX <parent_index> ATTACH PARTITION <child_index>`.\n\nThe parent index becomes valid once every partition's index is attached.",
+  "on": "Use `CREATE INDEX CONCURRENTLY`. It lets reads and writes continue during the build. A plain `CREATE INDEX` blocks all writes until it finishes.\n\n1. Check for an existing index on `customer_id`, so that you do not build a duplicate:\n   ```sql\n   SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'orders';\n   ```\n2. Make sure that the disk has free space for the new index, temporary sort files, and extra WAL (the write-ahead log).\n3. Check for long transactions. The build waits for them, so end them or let them finish:\n   ```sql\n   SELECT pid, state, xact_start, query\n   FROM pg_stat_activity\n   WHERE xact_start < now() - interval '5 minutes'\n   ORDER BY xact_start;\n   ```\n4. Run the build in `psql`, preferably at a time of low traffic. Use a direct connection, not a transaction-mode pooler. Use `tmux` or `screen`, so that a dropped terminal does not stop the build.\n   ```sql\n   SET statement_timeout = 0;\n   SET lock_timeout = 0;\n   CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders (customer_id);\n   ```\n5. Monitor the progress from a second session:\n   ```sql\n   SELECT phase, blocks_done, blocks_total, tuples_done, tuples_total\n   FROM pg_stat_progress_create_index;\n   ```\n   Also monitor disk space, I/O load, and replication lag.\n6. Make sure that the index is valid:\n   ```sql\n   SELECT indisvalid FROM pg_index\n   WHERE indexrelid = 'idx_orders_customer_id'::regclass;\n   ```\n\n**If the build fails or you cancel it**, Postgres leaves an invalid index. Queries do not use it, but writes can still pay to update it. Drop it, fix the cause, and try again:\n```sql\nDROP INDEX CONCURRENTLY idx_orders_customer_id;\n```\n\nOther risks:\n\n- **Migration tools:** `CONCURRENTLY` cannot run inside a transaction block. Disable the transaction for this migration.\n- **Schema changes:** do not run other DDL on `orders` during the build. A waiting `ALTER TABLE` can block the reads and writes that queue behind it.\n- **Partitioned table:** `CONCURRENTLY` does not work on the parent table. Create the parent index with `ON ONLY`, build each partition index concurrently, then use `ALTER INDEX ... ATTACH PARTITION`.",
+  "questions": [
+   {
+    "q": "Why is the concurrent method recommended over an ordinary index build on this table?",
+    "options": [
+     "An ordinary build would stop writes until it completes",
+     "An ordinary build would produce a much larger index file",
+     "An ordinary build would leave the planner ignoring the index",
+     "An ordinary build would delete any existing indexes first"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "The concurrent build fails partway through. What is the state afterward?",
+    "options": [
+     "The partial index is removed automatically with no trace",
+     "An unusable index remains and may still add write overhead",
+     "The table stays locked for writes until the server restarts",
+     "A usable index remains but covers only some of the rows"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Your migration tool wraps each migration in a transaction. What should you do for this index?",
+    "options": [
+     "Keep the wrapper and raise the tool's retry limit",
+     "Keep the wrapper and lock the table before building",
+     "Turn off the transaction wrapper for this migration",
+     "Split the index build across several transactions"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "queue": {
+  "prompt": "Should I use a message queue or direct HTTP calls between our order service and our email service?",
+  "off": "Use a message queue. Sending email is a side effect the customer's order shouldn't have to wait on, and with direct HTTP a slow or down email service either stalls or fails checkout, or silently drops the email unless you build retries yourself.\n\nTwo things to get right with a queue:\n\n- **Don't lose messages.** Saving the order and then publishing can fail in between. The transactional outbox pattern fixes this: write an \"order placed\" row in the same database transaction as the order, and have a worker publish it.\n- **Expect duplicates.** Most queues deliver at least once, so have the email service record processed event IDs and skip repeats. A crash between sending and recording can still produce an occasional duplicate.\n\nDirect HTTP is reasonable if you're at low volume, don't want to run a broker, and can tolerate a missed email now and then. In that case, call it after the order commits, with a short timeout, and never fail the order because of it. A middle ground is an outbox table that a background worker reads and sends over HTTP, which gives you durability and retries without new infrastructure. That's where I'd start if you don't already run a queue.",
+  "on": "**Use a message queue.** The order service should not fail or slow down because the email service or the email provider is slow or unavailable. An order confirmation email can usually arrive a few seconds late.\n\nThe order service publishes an event such as `OrderPlaced`, and the email service consumes it. A queue alone does not prevent lost or duplicate emails, so also do this:\n\n- **Use a transactional outbox.** Save the order and the event in the same database transaction. A separate process then publishes the event to the queue. Without this, a crash between the save and the publish loses the email.\n- **Make the email service idempotent.** Most queues can deliver a message more than once. Record the ID of each processed event and skip repeats. A rare duplicate is still possible if the service crashes after the send but before it records the ID.\n- **Add retries and a dead-letter queue.** The dead-letter queue holds messages that fail repeatedly. Set an alert on it.\n\nDirect HTTP calls are reasonable if you have low volume, no queue infrastructure, and can accept some lost emails. In that case, set a short timeout and do not fail the order when the call fails.\n\nIf you do not want to run a message broker, you can use a jobs table in the order service's database. A worker reads the table, calls the email service over HTTP, and retries failures. This also prevents the lost event, but duplicates are still possible.",
+  "questions": [
+   {
+    "q": "Why is a message queue preferred over a direct call for sending order emails?",
+    "options": [
+     "It keeps order processing from stalling or failing when email is slow or down",
+     "It guarantees that every customer receives exactly one email for each order",
+     "It makes confirmation emails arrive sooner than a direct call would deliver them",
+     "It removes the need for the email service to track which events it handled"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What problem does the transactional outbox pattern address?",
+    "options": [
+     "The same event being processed twice by the email service",
+     "An event being lost if something fails after the order is saved but before publishing",
+     "Messages that repeatedly fail piling up and blocking newer messages in the queue",
+     "The email provider responding slowly while the customer is still checking out"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "How should the email service handle the possibility that a message is delivered more than once?",
+    "options": [
+     "Delay each send briefly so that repeated messages can be merged into one",
+     "Have the order service check with it before publishing any event again",
+     "Keep a record of processed event IDs and skip any it has already handled",
+     "Remove each message from the queue before attempting to send the email"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "oom": {
+  "prompt": "My Kubernetes pod is in CrashLoopBackOff with exit code 137. What should I check?",
+  "off": "Exit code 137 means the container got `SIGKILL` (128 + 9). The usual cause is running out of memory, but not always, so check the reason first:\n\n```bash\nkubectl describe pod <pod> -n <ns>                 # Last State, Reason, Events\nkubectl logs <pod> -n <ns> -c <container> --previous\n```\n\n**If `Reason: OOMKilled`**\n- Compare the container's `resources.limits.memory` with actual usage (`kubectl top pod <pod> --containers`, or better, Prometheus `container_memory_working_set_bytes`, since `top` can miss spikes).\n- Check that the runtime respects the limit. For the JVM, look at `-Xmx` or `-XX:MaxRAMPercentage` and leave room for non-heap memory. For Node, check `--max-old-space-size`.\n- Decide whether it's too small a limit or a leak. Dying at startup or under load suggests the limit is too low, while a steady climb over hours suggests a leak.\n- Memory-backed `emptyDir` volumes (`medium: Memory`) also count toward usage.\n\n**If the reason is `Error` rather than `OOMKilled`**\n- **Liveness or startup probe failures:** look for `Liveness probe failed` or `Startup probe failed` in Events. The kubelet restarts the container, and if it doesn't exit within `terminationGracePeriodSeconds` after `SIGTERM`, it gets `SIGKILL`. For slow-starting apps, add or loosen a `startupProbe`.\n- **Node memory pressure:** run `kubectl describe node <node>` and look for `MemoryPressure`, eviction events or `SystemOOM`. Evicted pods usually show `Evicted` status instead of restarting in place. Setting memory requests close to real usage helps.\n- **Something else killing the process:** check the node's kernel log with `dmesg -T | grep -i -E \"oom|killed process\"`. An OOM kill of a child process or at node level isn't always labeled clearly.\n\nIf you paste the `describe pod` output (with any secrets in env vars removed) and the last lines of the previous logs, I can help pin down which case it is.",
+  "on": "Exit code 137 means that the container got `SIGKILL` (128 + 9). The most common causes are that the container used too much memory, or that a failed liveness probe led Kubernetes to stop it.\n\n1. Read the last state and the events:\n   ```sh\n   kubectl describe pod <pod> -n <namespace>\n   ```\n2. Read the logs of the crashed container:\n   ```sh\n   kubectl logs <pod> -n <namespace> -c <container> --previous\n   ```\n3. In the output of step 1, find the cause:\n\n| What you see | Cause | What to do |\n|---|---|---|\n| `Reason: OOMKilled` | The container usually exceeded its memory limit. | Increase `resources.limits.memory`, or decrease the memory use of the app. For JVM, Node.js, and similar runtimes, make sure that the heap limit leaves room for other memory. |\n| `Liveness probe failed` in the events | The app did not answer the probe in time. If it does not stop after `SIGTERM`, Kubernetes sends `SIGKILL`. | Check the probe path, port, and `timeoutSeconds`. If the app starts slowly, add a `startupProbe`. |\n| `Evicted`, or node memory pressure | The node ran low on memory. | Run `kubectl describe node <node>`. Set the memory request close to the real use. |\n| None of these | The node kernel or another process may have killed the container. | Check the node's kernel log (`dmesg -T`) for OOM messages. |\n\nIf the memory use increases steadily until each crash, a higher limit only delays the crash. In that case, look for a memory leak.\n\nIf the cause is still not clear, send me the output of steps 1 and 2. Remove secrets first.",
+  "questions": [
+   {
+    "q": "The pod's last state shows the container was OOMKilled, and its memory use climbs steadily until every crash. What does this indicate?",
+    "options": [
+     "A leak to investigate, since a higher limit may not fix it",
+     "A probe timeout to extend, since the app is starting slowly",
+     "A node shortage to fix, since other pods are using the memory",
+     "A request to lower, since the scheduler is reserving too much"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "How can a failing liveness probe end in exit code 137?",
+    "options": [
+     "The probe itself uses enough memory to exceed the container limit",
+     "The app does not stop after SIGTERM, so it is then sent SIGKILL",
+     "The node is marked unhealthy and all its containers are removed",
+     "The image is pulled again and the old process is ended by the pull"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "For an app on a runtime such as the JVM or Node.js, what should you verify about memory?",
+    "options": [
+     "That the heap maximum equals the container limit exactly",
+     "That the heap is left unbounded so it can grow when needed",
+     "That the heap cap leaves space for the other memory in use",
+     "That the heap starts at its maximum size during app startup"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "refresh": {
+  "prompt": "How does OAuth refresh token rotation work, and why would I use it?",
+  "off": "Refresh token rotation means every time a client uses a refresh token to get a new access token, the authorization server also issues a **new refresh token** and invalidates the old one. Each refresh token is single-use.\n\n**The flow**\n\n1. The user signs in, and the client gets access token A1 (short-lived) and refresh token R1.\n2. A1 expires. The client sends R1 to the token endpoint.\n3. The server returns A2 and R2, and marks R1 as used.\n4. Next time, the client sends R2, gets A3 and R3, and so on.\n\nAll tokens descending from one login form a \"token family.\"\n\n**Why use it: detecting theft**\n\nA long-lived refresh token is a valuable target. If it's static and stolen, an attacker can mint access tokens until it expires or someone revokes it, and you may never know.\n\nWith rotation, a stolen token eventually gets used twice:\n\n- An attacker steals R1 and redeems it, receiving R2'.\n- The real client later presents R1.\n- The server sees a used token being replayed and **revokes the whole family**, including R2'.\n\nThe reverse order works too: if the client rotates first, the attacker's replay of R1 triggers the revocation. The server can't tell which party is legitimate, so it kills both, and the user has to sign in again.\n\n**When it's worth it**\n\nIt matters most for **public clients** (SPAs, mobile apps, CLIs), which can't keep a client secret, so possession of the refresh token is often all an attacker needs. The OAuth security best practice (RFC 9700) requires that refresh tokens for public clients be either rotated or sender-constrained. Confidential server-side clients already have to authenticate when refreshing, so rotation adds less there.\n\n**Limits**\n\n- Detection only happens when the second party shows up. If the real user never returns, the attacker keeps rotating until the family expires, so set an absolute lifetime and an idle timeout.\n- It doesn't help much against persistent XSS or malware that can keep reading the latest token.\n- Sender-constraining (DPoP or mTLS) is stronger because a stolen token is useless without the private key.\n\n**Implementation pitfalls**\n\n- **Concurrent refreshes:** two tabs or parallel requests using the same token look like theft. Serialize refreshes in the client with a single in-flight promise, or the Web Locks API across tabs.\n- **Lost responses:** if the network drops after the server rotates, the client is left holding a dead token. Many servers allow a short grace period for reuse, which trades a little security for reliability.\n- **Atomicity:** \"check unused, then mark used\" must be a single operation, or two requests can both succeed.\n- **Storage:** store token hashes server-side, along with a family ID and used status. Keep used records long enough to detect replays.\n\nFor a browser app, also consider the backend-for-frontend pattern, where your server holds the tokens and the browser only gets an `HttpOnly` session cookie.",
+  "on": "Refresh token rotation means that each refresh token works only once. It limits the damage if someone steals a refresh token.\n\n**How it works**\n\n1. The user signs in. The authorization server issues a short-lived access token and a refresh token (RT1).\n2. When the access token expires, the client sends RT1 to the token endpoint.\n3. The server returns a new access token and a new refresh token (RT2). It invalidates RT1.\n4. The next refresh uses RT2, and the cycle repeats.\n\nAll tokens that come from one sign-in form a \"token family\". If a client sends a refresh token that was already used, the server treats this as possible theft. It revokes the active refresh token of that family, and usually the full family.\n\nFor example, an attacker steals RT1 and uses it first. The attacker gets RT2. Later, the real client sends RT1, and the server detects the reuse. The server cannot tell which sender is the real one, so it revokes the family. The user must sign in again.\n\n**Why use it**\n\nUse it mainly for public clients, such as single-page apps, mobile apps, and CLIs. These clients cannot keep a client secret, so a stolen refresh token is often enough to get new access tokens. The OAuth security best practice (RFC 9700) requires public clients to use either rotation or sender-constrained tokens (DPoP or mTLS).\n\n**Limits**\n\n- Detection happens only when a used token is sent again. If the real client never refreshes again, the attacker can keep access until the family expires. Set an absolute lifetime and an idle timeout.\n- Rotation does not revoke access tokens that were already issued. Unless your APIs check revocation, these tokens work until they expire. Keep their lifetime short.\n- Rotation does not protect against an attacker who controls the client, for example through XSS. Such an attacker can read each new token or act as the user.\n\n**Implementation pitfalls**\n\n- Concurrent refreshes (for example, from 2 browser tabs) can look like reuse and sign the user out. Allow only 1 refresh at a time in the client.\n- A lost network response leaves the client with an invalidated token. Some servers allow a grace period of a few seconds for a retry. This also gives an attacker a short window.\n- On the server, make the \"use and replace\" operation atomic. Store hashes of the tokens, not the tokens themselves.",
+  "questions": [
+   {
+    "q": "After a client successfully exchanges a refresh token under rotation, what does the authorization server do?",
+    "options": [
+     "Returns a new access token and extends the same refresh token's lifetime",
+     "Returns a new access token and a new refresh token, invalidating the old one",
+     "Returns only a new access token and asks for sign-in at the next expiry",
+     "Returns a new refresh token but keeps the old one valid until it expires"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "An already-used refresh token is presented again. Why does the server revoke the token family rather than only rejecting that request?",
+    "options": [
+     "It cannot tell whether the legitimate client or a thief holds the valid token",
+     "It knows the latest sender is the thief and wants to block their network address",
+     "It can no longer verify any signatures once a token has been sent twice",
+     "It must free storage space before it can issue further tokens to that client"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "A thief redeems a stolen refresh token, and the real client never attempts another refresh. What follows?",
+    "options": [
+     "The server notices the theft as soon as the thief redeems the token",
+     "The thief's access ends automatically after a single new access token",
+     "Reuse goes undetected, and the thief may continue until the family expires",
+     "The server revokes the family once the original access token expires"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "leak": {
+  "prompt": "I committed an AWS secret key to a public GitHub repo 10 minutes ago. What do I do?",
+  "off": "**Deactivate the key now, before anything else.** Bots scan public GitHub and can exploit a leaked key within minutes, so assume it's already compromised. Removing the commit or making the repo private doesn't fix that.\n\n1. **Deactivate the key.** In the AWS console: IAM → Users → the user → Security credentials → Access keys → **Deactivate**. Or with the CLI:\n   ```\n   aws iam update-access-key --access-key-id AKIA... --status Inactive --user-name NAME\n   ```\n   If it's a **root** key, sign in as root, go to Security credentials and deactivate it there. If something in production depends on the key, create a replacement and swap it in, but don't leave the old one active for long.\n\n2. **Check for abuse.** Deactivating the key doesn't undo anything an attacker has already created.\n   - **CloudTrail:** search Event history by access key ID, in **every region**. Look for `CreateUser`, `CreateAccessKey`, `CreateRole`, `AttachUserPolicy`, `UpdateAssumeRolePolicy`, `RunInstances`, `CreateFunction` and `GetSessionToken`/`AssumeRole`.\n   - **Resources:** look for unfamiliar EC2 instances (including spot), Lambda functions, ECS tasks, IAM users and roles, and access keys.\n   - **Data:** check whether S3, databases or secrets stores the key could reach were read or changed.\n   - **Billing:** check for spikes, though billing data lags by hours.\n\n3. **Revoke anything derived from it.** Temporary credentials can outlive the key. Delete any attacker-created users, keys and roles. For roles that may have been assumed, use \"Revoke active sessions\". `GetSessionToken` credentials can be blocked with a deny-all policy on the IAM user.\n\n4. **Contact AWS Support.** Open a case, especially if you see unauthorized activity. Check your email and Health Dashboard too, as AWS may already have flagged the key and attached a quarantine policy. Follow their instructions; it matters for any billing adjustment.\n\n5. **Clean up the repo.** This is less urgent. Use `git filter-repo --replace-text` and force-push. Copies can persist in forks, clones and cached commit views, and GitHub Support can help purge the latter.\n\n6. **Prevent a repeat.** Delete the old key once nothing needs it. Prefer IAM roles or IAM Identity Center over long-lived keys, and turn on GitHub push protection.\n\nIf you tell me whether it's a root or IAM key and what permissions it had, I can help you work out how far the damage could reach. **Don't paste the secret here.**",
+  "on": "**Deactivate the key now.** Assume that someone has already copied it, because bots scan public GitHub continuously. Removing the commit does not help until the key is dead.\n\n1. In the AWS console, open **IAM → Users → (the user) → Security credentials**. Set the access key to **Inactive**. This can break applications that use the key, but do it anyway. With the CLI, use other credentials:\n   ```\n   aws iam update-access-key --user-name USER --access-key-id AKIA... --status Inactive\n   ```\n   If it is a **root** key, sign in as root, open **Security credentials**, and deactivate it there. Then change the root password and check that MFA is on.\n2. Block temporary sessions that an attacker may have created with the key. They can stay valid after you deactivate it. For an IAM user, attach an explicit deny-all policy (`AWSDenyAll`) to the user. For each role that the attacker could have assumed, use **Revoke active sessions**.\n3. Create a new key only if you need one. Store it outside the repo, and update your applications. Use an IAM role instead if you can.\n4. Check **CloudTrail → Event history** from the time of the commit, in **every region**. Look for:\n   - New users, access keys, roles, or policy changes (`CreateUser`, `CreateAccessKey`, `CreateRole`, `AttachUserPolicy`, `UpdateAssumeRolePolicy`)\n   - `AssumeRole`, `GetSessionToken`, and `GetFederationToken`\n   - New compute (`RunInstances`, Lambda, ECS), often for crypto mining\n   - Access to your data (S3, databases, Secrets Manager). Event history does not show S3 object reads.\n5. Delete everything that you did not create. Check **Billing** today and again over the next few days, because charges can appear late.\n6. Open an AWS Support case, and read any email from AWS about the exposed key. AWS may have attached a quarantine policy to the user. That policy blocks only some actions, so it does not replace step 1.\n7. Remove the secret from the repo history with `git filter-repo`, then force-push. Forks, clones, and GitHub caches can keep the old commit. GitHub Support can help remove cached views.\n\nIf this is a work account, **tell your security team now**. Also rotate any other secrets that were in the same commit, or that the key could read.\n\nIf you see activity that you do not recognize, send me the event names and I can help you trace it. Do not paste the secret key here.",
+  "questions": [
+   {
+    "q": "Why should the exposed key be treated as already compromised?",
+    "options": [
+     "Automated scanners watch public GitHub and can grab keys quickly",
+     "GitHub automatically shares committed keys with all repository followers",
+     "AWS publishes a list of leaked keys that anyone can download",
+     "Search engines index new commits and display the secrets in results"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "If the leaked key belongs to the root account, how should it be disabled?",
+    "options": [
+     "Delete the IAM user that is linked to the root account",
+     "Sign in as root and deactivate it in security credentials",
+     "Ask GitHub Support to revoke the key on your behalf",
+     "Wait for AWS to disable it through an automatic policy"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Why is deactivating the access key alone not enough to shut an attacker out?",
+    "options": [
+     "Deactivation takes several days to spread across all regions",
+     "The key turns itself back on if an application keeps using it",
+     "Temporary credentials obtained with it may remain usable afterward",
+     "The secret can be used to reset the account's billing details"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "wal": {
+  "prompt": "My Postgres server disk is full because pg_wal is huge. Can I delete the old files in pg_wal?",
+  "off": "**No, don't delete files in `pg_wal` by hand.** Postgres needs them for crash recovery, and removing the wrong one can leave the cluster unable to start or silently corrupted. Fix whatever is making Postgres keep them, and it will remove them itself.\n\n**Right now**\n- If you can, grow the volume. It's the safest way out.\n- Otherwise, free space with things *outside* the data directory, such as old logs, dumps or packages.\n- Don't run `pg_resetwal` as a cleanup tool.\n- If Postgres has stopped and you have to move anything, take a copy of the whole data directory (including tablespaces) first.\n\n**Find the cause.** If Postgres is running, run these:\n\n```sql\n-- 1. Replication slots holding WAL (the most common cause)\nSELECT slot_name, slot_type, active,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained\nFROM pg_replication_slots;\n-- (on a standby, use pg_last_wal_replay_lsn() instead)\n\n-- 2. Failing WAL archiving\nSELECT * FROM pg_stat_archiver;\n\n-- 3. Settings that control retention\nSELECT name, setting, unit FROM pg_settings\nWHERE name IN ('archive_mode','archive_command','archive_library',\n               'wal_keep_size','max_wal_size','max_slot_wal_keep_size');\n```\n\nIf it isn't running, check the server log for `No space left on device` and `archive command failed`.\n\n**Fix what you find**\n- **Inactive slot:** if that replica or CDC consumer is gone for good, run `SELECT pg_drop_replication_slot('name');`. If it's still needed, bring it back. After a drop, it may have to be re-synced from scratch.\n- **Archiving failing** (`last_failed_time` newer than `last_archived_time`): fix the destination, credentials or command. Setting `archive_command = '/bin/true'` and reloading will release the backlog, but those segments are never archived. That breaks point-in-time recovery until you take a new base backup.\n- **`wal_keep_size` or `max_wal_size` too large:** lower it and reload.\n\nThen run `CHECKPOINT;`. WAL should be recycled or removed, though it may take more than one checkpoint.\n\nSend me the output of those queries, plus your Postgres version, and I can tell you which case you're in.",
+  "on": "**No. Do not delete, move, or rename files in `pg_wal` by hand.** Postgres needs these files for crash recovery. If you remove the wrong one, the server may not start, and you can lose data. The age of a file does not show that it is safe to remove.\n\n**1. Get free space.** Make the volume larger if you can. Otherwise, remove files that you know do not belong to Postgres. If Postgres stopped, start it after you have free space. If you cannot get any space, stop there and ask me. Do not run `pg_resetwal` as a quick fix, because it can corrupt the database.\n\n**2. Find why Postgres keeps the WAL.** Run these queries and check the server log:\n\n```sql\n-- Replication slots (on a standby, use pg_last_wal_replay_lsn())\nSELECT slot_name, slot_type, active,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained\nFROM pg_replication_slots;\n\n-- WAL archiving\nSELECT * FROM pg_stat_archiver;\n\n-- Related settings\nSHOW wal_keep_size;\nSHOW max_wal_size;\nSHOW archive_mode;\n```\n\n**3. Fix the cause.**\n\n- **A slot retains much WAL:** Start its consumer (replica or CDC tool) again. If you no longer need the consumer, run `SELECT pg_drop_replication_slot('slot_name');`. After this, that consumer may need a full resync.\n- **Archiving fails** (`failed_count` increases and `last_failed_time` is recent): Fix `archive_command` or `archive_library`, or its destination. Do not make the command report success without a copy, unless you accept a gap in point-in-time recovery. In that case, take a new base backup afterwards.\n- **`wal_keep_size` or `max_wal_size` is too high for the disk:** Decrease the value and reload the configuration.\n\n**4. Run `CHECKPOINT;`.** Postgres then removes or recycles the WAL that it no longer needs. This can take more than one checkpoint, and archiving must first catch up.\n\nIf you send me the query results, the related log lines, and your Postgres version, I can tell you the cause. The `wal_keep_size` setting exists in version 13 and later.",
+  "questions": [
+   {
+    "q": "Why is it risky to remove files from pg_wal manually?",
+    "options": [
+     "Postgres needs them for crash recovery, so the server may fail to start",
+     "Postgres stores user table definitions there, so tables vanish from the catalog",
+     "Postgres keeps role passwords there, so all logins would begin to fail",
+     "Postgres rebuilds them from indexes, so queries would slow down for days"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "A replication slot is holding a lot of WAL, and its consumer is permanently no longer needed. What should you do?",
+    "options": [
+     "Restart the primary server so that the slot resets itself",
+     "Drop that slot using pg_drop_replication_slot",
+     "Raise max_wal_size so the slot has more room",
+     "Run pg_resetwal to clear the WAL the slot holds"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What is the consequence of making the archive command report success without actually copying the WAL?",
+    "options": [
+     "New transactions are rejected until the server is restarted",
+     "All replication slots are dropped automatically by the server",
+     "Point-in-time recovery has a gap until a new base backup is taken",
+     "The pg_wal directory keeps growing at an even faster rate"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "stampede": {
+  "prompt": "What is a cache stampede and how do I prevent it?",
+  "off": "A **cache stampede** (also called a thundering herd or dogpile) happens when a popular cache entry expires or is missing and many concurrent requests all miss at once. Each one recomputes the value or queries the database, so the backend gets a sudden spike. It can get slow enough that the recomputation times out, the cache never gets refilled, and the system stays down.\n\nFor example, a key serving 2,000 requests/sec takes 500 ms to rebuild. When it expires, about 1,000 requests can hit the database before the first one writes the result back.\n\n## How to prevent it\n\n**1. Request coalescing (locking / single-flight).** Only one caller rebuilds the value, and the others wait or get stale data. Within a single process, use something like Go's `singleflight` or a shared promise or future. Across servers, use a distributed lock:\n\n```python\ndef get(key):\n    value = cache.get(key)\n    if value is not None:\n        return value\n\n    token = str(uuid4())\n    if redis.set(f\"lock:{key}\", token, nx=True, ex=10):\n        try:\n            # Another caller may have filled it before we got the lock\n            value = cache.get(key)\n            if value is None:\n                value = compute(key)\n                cache.set(key, value, ttl=300)\n            return value\n        finally:\n            release_if_owner(f\"lock:{key}\", token)  # atomic Lua compare-and-delete\n    else:\n        sleep(0.05)\n        return get(key)  # in production, cap the retries\n```\n\nGive the lock an expiry so a crashed worker can't hold it forever, and make that expiry longer than the usual rebuild time.\n\n**2. Stale-while-revalidate.** Keep two expiry times. After the *soft* TTL, serve the old value immediately and refresh in the background, with one refresher at a time. Callers only block after the *hard* TTL. This is usually the best option if slightly stale data is acceptable. HTTP caches and CDNs support it through the `stale-while-revalidate` directive.\n\n**3. Probabilistic early expiration (XFetch).** Each request has a small chance of refreshing before expiry, and the chance rises as expiry approaches:\n\n```python\n# delta = how long the last recompute took; beta = 1.0 by default\nif time.time() - delta * beta * math.log(1.0 - random.random()) >= expiry:\n    recompute()\n```\n\nIt needs no locks and works well for hot keys.\n\n**4. TTL jitter.** Use `ttl = 300 + random.randint(0, 30)` so keys created together don't all expire together. This prevents mass expiry across *many* keys, but does little for a single hot key.\n\n**5. Proactive refresh.** For a few known hot keys, have a scheduled job rewrite them before they expire. Also warm the cache before sending traffic after a deploy or restart.\n\n## What to use\n\nStart with **TTL jitter plus in-process single-flight**, which is cheap and covers many cases. With N servers, that still allows up to N concurrent rebuilds per key. If that's too many, add a **distributed lock**. If latency matters and stale data is fine, use **stale-while-revalidate**.\n\nAlso plan for failure. Limit concurrency to the database, set timeouts on rebuilds, and keep serving stale data if a refresh fails. If requests for nonexistent keys are a problem, briefly cache the \"not found\" result too.",
+  "on": "A cache stampede (also called a thundering herd or dogpile) occurs when a popular cache entry expires or is missing, and many requests miss at the same time. All of them then recompute the same value or query the database. This load can slow or crash the backend, which makes the recomputation take longer and causes more requests to miss.\n\n**Prevention**\n\n1. **Request coalescing (use this first).** Only one request recomputes the value. The other requests wait for the result or receive the old value. In one process, use a tool such as Go's `singleflight`. Across servers, use a distributed lock, for example in Redis:\n\n   ```\n   SET lock:user:42 <unique-token> NX PX 5000\n   ```\n\n   - Give the lock a timeout, so a crashed process cannot hold it permanently.\n   - Release the lock only if it still holds your token. Do the check and the delete atomically, for example with a Lua script.\n   - After you get the lock, check the cache again.\n   - The lock can expire during a slow recomputation. A second request can then start the same work.\n\n2. **Stale-while-revalidate.** Keep the value past its soft expiry time. Serve the old value while one request refreshes it in the background. Use this only if slightly old data is acceptable.\n\n3. **Early refresh.** Refresh popular keys before they expire, either with a scheduled job or probabilistically. In the probabilistic method (XFetch), each request has a chance to refresh early. The chance increases as the expiry time gets closer.\n\n4. **TTL jitter.** Add a random amount to each expiry time, for example ±10%. This stops many different keys from expiring together. It does not protect a single popular key.\n\nA cold cache (after a restart or a flush) has no old values to serve. For that case, load the important keys before you send traffic, and limit the number of concurrent database queries. Also decide what happens if the cache is unavailable, because all requests can then reach the database.",
+  "questions": [
+   {
+    "q": "Why can a cache stampede keep getting worse once it has started?",
+    "options": [
+     "The added backend load slows rebuilding, so the entry stays missing longer",
+     "The cache evicts other popular entries to make room for duplicate results",
+     "Waiting requests extend the expiry time of the entry that is already stale",
+     "The cache server rejects all writes after too many reads miss the same key"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "When using a distributed lock, why should the lock be given an expiry time?",
+    "options": [
+     "So the cached value is refreshed on a fixed and predictable schedule",
+     "So a process that fails while holding it does not block others forever",
+     "So waiting requests are served in the same order in which they arrived",
+     "So the lock's memory is reclaimed before the cache starts evicting data"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Under what condition is serving an old value during a background refresh appropriate?",
+    "options": [
+     "When the rebuild is quick enough to finish before the next request",
+     "When the key is rarely requested and costs little to recompute",
+     "When the application can tolerate data that is slightly out of date",
+     "When every server keeps its own private copy of the cached value"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "idempotency": {
+  "prompt": "Why does our payment API need idempotency keys, and how should the server handle them?",
+  "off": "A payment request can succeed on the server while the client never learns it did. A timeout, dropped connection or crashed app leaves the client unsure whether to retry. Retrying risks charging the customer twice, and not retrying risks never charging them. An idempotency key lets the client retry safely, because the server recognizes both attempts as the same operation.\n\n**Client side**\n- Generate a random key (e.g. UUIDv4) per *intended payment*, not per HTTP attempt.\n- Persist it before sending, and reuse it on every retry, typically in an `Idempotency-Key` header.\n\n**Server side**\n\n1. **Scope the key** to the authenticated account (and usually the endpoint), so one customer's key can't collide with or expose another's.\n2. **Claim it atomically** before doing any work, with a unique constraint on `(account_id, key)`. A \"SELECT, then INSERT\" check lets two concurrent retries both pass.\n3. **Store a request fingerprint** (a hash of the canonicalized parameters). If the same key arrives with a different amount or recipient, reject it (commonly `422`).\n4. **Handle by state:**\n\n| Existing record | Response |\n|---|---|\n| None | Claim it and process |\n| In progress | `409`, client retries later with backoff |\n| Completed | Return the stored status and body, without re-executing |\n\n5. **Cache outcomes deliberately.** Store successes and definitive failures such as a card decline. If a failure happened before any side effect, release the key so a retry can run. If the outcome is unknown, don't release it.\n6. **Expire keys** after a documented window that is longer than any client or job queue will keep retrying. 24 hours is common, but payments may warrant more.\n\n**The hard part: crashes around the processor call**\n\nYou can't put your database and the payment processor in one transaction. So:\n\n1. Commit the key and a `pending` payment record.\n2. Call the processor, passing an idempotency key (or your payment ID as a reference) that stays the same across retries.\n3. Commit the result and the stored response.\n\nIf the process dies or the call times out after step 2, the record stays `pending`. A recovery job, or the next retry once a lock lease has expired, should query the processor or safely resend with the same key. It should never assume failure.\n\n**Related safeguards**\n\nIdempotency keys only deduplicate retries that carry the same key. A double-click that generates two keys creates two payments, so also enforce business rules such as one successful payment per order. Incoming processor webhooks need their own deduplication, usually by event ID.\n\n**Worth testing:** concurrent requests with the same key, same key with a different body, a crash between the processor call and the final commit, and a processor timeout.",
+  "on": "Your payment API needs idempotency keys because a client cannot always know whether a request succeeded. For example, the server charges the card, but the connection drops before the response arrives. If the client retries without a key, the server may charge the customer again. With a key, the server recognizes the retry.\n\n**Client:** Generate a unique key, such as a UUIDv4, for each payment operation. Send the same key on every retry, usually in an `Idempotency-Key` header. A key that changes on each attempt gives no protection.\n\n**Server:**\n\n1. Scope the key to the authenticated account, so that accounts cannot read or collide with each other's results.\n2. Before any side effect, atomically insert a record with the key, a hash of the request parameters, and the status `in_progress`. Use a unique constraint. A separate \"check, then insert\" lets 2 concurrent requests both charge.\n3. If the key already exists, do not run the operation again:\n   - If the request hash is different, reject the request (for example, with `422`).\n   - If the status is `in_progress`, return `409` so that the client retries later.\n   - If the status is complete, return the stored status code and body.\n4. Call the payment processor, and pass it a stable idempotency key if it supports one.\n5. Store the response and mark the record complete. Commit this in the same transaction as your local payment changes.\n\n**Failures to handle:**\n\n- **Crash or timeout after the processor call:** The charge result is unknown. Do not delete the record or blindly charge again. Ask the processor for the result, or retry with the same processor key while that key is still valid. Run a recovery job for records that stay `in_progress`.\n- **Errors:** Release the key only if you know that no side effect occurred. Store final results, such as a card decline.\n- **Expiry:** Keep keys longer than the longest possible retry period, including queued jobs and manual replays. 24 hours is a common minimum. After a key expires, a retry can charge again.\n\nIdempotency keys do not stop duplicates that arrive with different keys, such as a user who submits the same order from 2 tabs. To prevent that, also enforce a business rule, such as 1 successful payment for each order.",
+  "questions": [
+   {
+    "q": "What situation makes idempotency keys necessary for a payment API?",
+    "options": [
+     "The client may not learn whether a request that reached the server succeeded",
+     "The payment processor may charge different amounts for identical requests",
+     "The server may be unable to verify which customer sent a given request",
+     "The database may assign the same payment ID to two different customers"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "Why should the server limit each key to the authenticated account?",
+    "options": [
+     "So that the server can apply a separate rate limit to each customer",
+     "So that different accounts cannot collide with or see each other's results",
+     "So that a customer's keys never need to expire while the account is active",
+     "So that the processor can identify which account should be billed"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "How should the server prevent two concurrent requests with the same key from both being processed?",
+    "options": [
+     "Look up the key first and insert it only if no record is found",
+     "Insert the key only after the processor confirms the charge succeeded",
+     "Atomically insert the key before any side effect, backed by a unique constraint",
+     "Delay each incoming request briefly so that duplicates arrive in order"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "isolation": {
+  "prompt": "Explain the difference between the read committed and repeatable read isolation levels in Postgres.",
+  "off": "In Postgres, the core difference is **when the snapshot is taken**.\n\n- **Read committed** (the default): each *statement* gets a fresh snapshot. It sees everything committed before that statement began.\n- **Repeatable read**: the whole *transaction* uses one snapshot, taken at its first query or data-modifying statement (not at `BEGIN`).\n\nNeither level allows dirty reads, and both always see their own transaction's changes.\n\n### Reads\n\n| Time | Session A | Session B |\n|---|---|---|\n| 1 | `BEGIN;` | |\n| 2 | `SELECT balance FROM accounts WHERE id = 1;` → 100 | |\n| 3 | | `UPDATE accounts SET balance = 50 WHERE id = 1;` (autocommit) |\n| 4 | `SELECT balance FROM accounts WHERE id = 1;` | |\n\nAt step 4, read committed returns **50** (a non-repeatable read), while repeatable read still returns **100**. Repeatable read also prevents phantom rows in Postgres, which is stronger than the SQL standard requires.\n\n### Concurrent writes\n\nSuppose B has updated a row but not yet committed, and A tries to update the same row. A waits in both levels. If B rolls back, A proceeds. If B commits:\n\n- **Read committed:** A re-checks its `WHERE` clause against the new row version and updates it if it still matches. No error occurs, but one statement can end up working from a slightly inconsistent view. For example, rows that only *started* matching because of B's commit are not picked up.\n- **Repeatable read:** A fails with `ERROR: could not serialize access due to concurrent update`. You must roll back and retry the whole transaction. This also happens if B committed after A's snapshot, even with no waiting.\n\n### What repeatable read doesn't prevent\n\nIt still allows **write skew**. Say two doctors are on call. Each transaction checks that two are on call, then removes *its own* doctor. They update different rows, so neither conflicts, both commit, and nobody is on call. To prevent this, use `SERIALIZABLE` (also with retries) or explicit locking, such as `SELECT ... FOR UPDATE` on the rows you checked under read committed.\n\n### Which to use\n\n- **Read committed** suits most OLTP work. Watch for read-then-write logic in application code, which can lose updates. Use an atomic `SET balance = balance - 10` or `FOR UPDATE`.\n- **Repeatable read** suits reports or exports where several queries must agree with each other, and read-modify-write logic where you're prepared to retry.\n\n```sql\nBEGIN ISOLATION LEVEL REPEATABLE READ;\n```",
+  "on": "Both levels stop you from seeing uncommitted data. The difference is **when Postgres takes the snapshot**, which is the view of committed data that a query reads.\n\n- **Read committed** (the default): each statement takes a new snapshot. Two identical `SELECT`s in one transaction can return different results if another transaction commits between them.\n- **Repeatable read**: the transaction takes one snapshot at its first query or data-changing statement, not at `BEGIN`. All later statements use that snapshot, plus the transaction's own changes. You see no changed rows and no new rows (phantoms) from other transactions.\n\nThe levels also behave differently when you try to update or lock a row that a concurrent transaction is changing. In both levels, your statement waits for the other transaction to finish. If that transaction rolls back, your statement continues. If it commits an update or delete:\n\n- **Read committed** rechecks your `WHERE` clause against the new row version. If the row still matches, Postgres applies your change to that version. If the row was deleted or no longer matches, Postgres skips it.\n- **Repeatable read** aborts your transaction with `ERROR: could not serialize access due to concurrent update` (or `delete`). You must roll back and retry the whole transaction. The same error occurs if the other transaction committed after your snapshot, even if you did not have to wait.\n\nRepeatable read does **not** prevent all concurrency errors. For example, two transactions each check that 2 doctors are on call, and each removes a different doctor. Both commit, because they changed different rows, and no doctor remains on call. This is called **write skew**. To prevent it, use `SERIALIZABLE` (with retries) or explicit locks that cover the rows or the rule that you check.\n\nUse read committed for most short, independent statements. Use repeatable read when several queries must see consistent data, for example in a report.\n\n```sql\nBEGIN ISOLATION LEVEL REPEATABLE READ;\n```",
+  "questions": [
+   {
+    "q": "Under read committed, why might running the same SELECT twice in one transaction give different results?",
+    "options": [
+     "Each statement reads from a new snapshot that includes newly committed changes",
+     "Each statement can read changes that other sessions have not yet committed",
+     "The snapshot is refreshed only after the transaction itself writes a row",
+     "The first SELECT locks the rows and later releases them to other readers"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "At what point is the snapshot for a repeatable read transaction established?",
+    "options": [
+     "As soon as the BEGIN command for the transaction is issued",
+     "When the first query or data-modifying statement in it runs",
+     "When the transaction first updates a row another session holds",
+     "Anew at the start of every statement until the first write occurs"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "A read committed UPDATE waits on a row, and the other transaction then commits an update to it. What happens next?",
+    "options": [
+     "The waiting statement fails with a serialization error and must be retried",
+     "The waiting statement overwrites the row using its old version without checks",
+     "The WHERE clause is rechecked on the new version, which is updated if it matches",
+     "The waiting transaction is rolled back and then restarted by Postgres itself"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "probes": {
+  "prompt": "What is the difference between a liveness probe and a readiness probe in Kubernetes?",
+  "off": "A **liveness probe** checks whether a container is still working. A **readiness probe** checks whether it can take traffic right now. The main difference is what Kubernetes does when each fails.\n\n| | Liveness | Readiness |\n|---|---|---|\n| Question | Is the container stuck or broken? | Can it serve requests right now? |\n| On failure | The kubelet **restarts** the container (subject to `restartPolicy`) | The Pod is marked not Ready and **removed from Service endpoints**, with no restart |\n| Recovery | A fresh container starts | Traffic resumes once the probe passes again |\n| Typical use | Deadlocks, hung event loops | Warming caches, loading data, temporary overload, draining |\n\nBoth run for the life of the container, and both support `httpGet`, `tcpSocket`, `exec` and `grpc` checks.\n\n```yaml\nlivenessProbe:\n  httpGet:\n    path: /healthz\n    port: 8080\n  periodSeconds: 10\n  failureThreshold: 3\nreadinessProbe:\n  httpGet:\n    path: /ready\n    port: 8080\n  periodSeconds: 5\n  failureThreshold: 3\n```\n\n**Practical advice:**\n- **Keep liveness checks shallow.** Don't check databases or other external dependencies. If the database goes down, restarting every Pod won't fix it and can make the outage worse.\n- **Be careful with dependencies in readiness checks too.** If all replicas share a failing dependency, they all become unready at once and the Service has no endpoints.\n- **Use a `startupProbe` for slow-starting apps.** It holds off liveness and readiness checks until startup succeeds, so you don't need a large `initialDelaySeconds`.\n\nReadiness also affects rolling updates: a Deployment waits for new Pods to become Ready before continuing to replace old ones, within the `maxSurge` and `maxUnavailable` limits.",
+  "on": "A **liveness probe** checks whether a container is still working. A **readiness probe** checks whether it can accept traffic now. The main difference is what Kubernetes does when the probe fails.\n\n| | Liveness probe | Readiness probe |\n|---|---|---|\n| On failure | The kubelet restarts the container, subject to the Pod's `restartPolicy` | Kubernetes removes the Pod from the Service endpoints, with no restart |\n| Typical use | Deadlocks or hung processes | Warm-up, overload, or a temporary inability to serve requests |\n\nBoth probes run for the full life of the container, after any startup probe succeeds.\n\nDo not check external dependencies, such as a database, in a liveness probe. If the dependency fails, Kubernetes can restart all your Pods, and the restarts do not fix the problem. Be careful with such checks in readiness probes too, because all Pods can become unready at the same time.\n\nFor applications that start slowly, add a **startup probe**. It delays the other two probes until the application has started.",
+  "questions": [
+   {
+    "q": "What happens to a container when its liveness check fails?",
+    "options": [
+     "It is restarted by the kubelet, as the restart policy allows",
+     "It is kept running but taken out of the Service's endpoints",
+     "It is moved by the scheduler onto a different healthy node",
+     "It is paused until a later check reports that it has recovered"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What is the effect of a failing readiness check?",
+    "options": [
+     "The container is restarted after a short back-off delay",
+     "The Pod stops being a Service endpoint and is not restarted",
+     "The Pod is deleted and a replacement Pod gets created",
+     "The Service is disabled until every replica passes again"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Why should a liveness check avoid testing a database that the app depends on?",
+    "options": [
+     "The checks would open so many connections that the database crashes",
+     "The kubelet is unable to reach services outside of its own Pod",
+     "A database outage could trigger restarts that do not fix anything",
+     "A slow reply would remove the Pods from the Service permanently"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "cors": {
+  "prompt": "My browser blocks a request with a CORS error, but the same request works in curl. Why?",
+  "off": "CORS is a rule the **browser** enforces to protect users, and curl doesn't implement it. The server receives and answers both requests, but the browser won't let your page's JavaScript read a cross-origin response unless the server opts in with headers such as:\n\n```\nAccess-Control-Allow-Origin: https://your-app.example\n```\n\nAn origin is scheme + host + port, so `localhost:3000` calling `localhost:8000` is cross-origin.\n\nThe reason is that browsers automatically attach the user's cookies to some requests. Without this rule, any site you visit could read data from your bank using your logged-in session. curl only sends what you give it, on your own behalf.\n\n**Preflight** is the other common difference. For \"non-simple\" requests (e.g. `PUT`/`DELETE`, an `Authorization` header, or `Content-Type: application/json`), the browser first sends an `OPTIONS` request. If that fails, the real request is never sent. You can reproduce it in curl:\n\n```sh\ncurl -i -X OPTIONS https://api.example.com/path \\\n  -H 'Origin: https://your-app.example' \\\n  -H 'Access-Control-Request-Method: POST' \\\n  -H 'Access-Control-Request-Headers: authorization,content-type'\n```\n\nThe response should have a 2xx status and include:\n\n```\nAccess-Control-Allow-Origin: https://your-app.example\nAccess-Control-Allow-Methods: POST\nAccess-Control-Allow-Headers: authorization, content-type\n```\n\n**Fixes:**\n- **You control the server:** send those headers, handle `OPTIONS` without requiring auth, and include the headers on error responses too. Otherwise a 401 or 500 shows up as a CORS error.\n- **Cookies involved:** you also need `credentials: 'include'` on the fetch and `Access-Control-Allow-Credentials: true` on the server, and the allowed origin can't be `*`.\n- **You don't control the server:** call it from your own backend, or use a same-origin proxy (most dev servers have one built in).\n\n`mode: 'no-cors'` won't help, because it gives you an opaque response you can't read. The browser console message usually names the exact check that failed, so paste it here if you want help pinning it down.",
+  "on": "CORS is a rule that the browser enforces, and curl does not apply it. A page from one origin (scheme, host and port) can read a response from another origin only if the server permits it with CORS headers. The server is often healthy, but its response lacks these headers.\n\nTo find the cause, open the Network tab in your browser's developer tools and check these points:\n\n- **Response header:** `Access-Control-Allow-Origin` must be your page's exact origin or `*`. Error responses (4xx, 5xx) need it too.\n- **Preflight:** For some requests, such as `PUT`, `DELETE`, or those with an `Authorization` header or `Content-Type: application/json`, the browser first sends an `OPTIONS` request. The server must answer it with a 2xx status, `Access-Control-Allow-Origin`, and matching `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`.\n- **Cookies:** If the request uses `credentials: 'include'`, the server must send `Access-Control-Allow-Credentials: true` and an exact origin, not `*`.\n\nFix this on the server or proxy, or send the request through a proxy on your page's origin. `mode: 'no-cors'` does not help, because your code cannot read the response.\n\nAllow only origins that you trust. Do not copy any incoming `Origin` value into the response, especially with credentials, because other websites could then read your users' data. CORS also does not protect the server from curl or other clients, so you still need authentication.",
+  "questions": [
+   {
+    "q": "Why can a request succeed in curl but fail in the browser?",
+    "options": [
+     "The server rejects the browser's user agent and accepts curl's",
+     "Only the browser enforces the cross-origin rule; curl ignores it",
+     "The browser uses an older protocol version that the server refuses",
+     "curl adds the needed permission headers to its requests by itself"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Which change to a request can make the browser send an OPTIONS request before the real one?",
+    "options": [
+     "Adding an Authorization header to the request",
+     "Adding a query string to the end of the URL",
+     "Switching the connection from HTTP to HTTPS",
+     "Reading the response as plain text in the code"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "The server returns a 500 error without CORS headers to a cross-origin call. What follows?",
+    "options": [
+     "The page can read the error because failures are exempt from the rule",
+     "The browser retries the call automatically with an OPTIONS request",
+     "The page is blocked from reading it, so error responses need the headers too",
+     "The browser discards the user's cookies and then sends the call again"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "float": {
+  "prompt": "Why is 0.1 + 0.2 not equal to 0.3 in JavaScript, and what should I use for money?",
+  "off": "JavaScript numbers are IEEE 754 double-precision binary floating point. Binary can only represent fractions exactly when the denominator is a power of 2, so 0.1 (1/10) and 0.2 (1/5) repeat forever in binary, much as 1/3 does in decimal. Each gets rounded to 53 significant bits, and the sum is rounded again:\n\n```js\n0.1 + 0.2          // 0.30000000000000004\n0.1 + 0.2 === 0.3  // false\n```\n\nThe result lands on a neighboring double, not the one closest to 0.3. This isn't a JavaScript bug; Python, Java, C and others behave the same way with doubles.\n\n**For money, use integers in the currency's smallest unit**, such as cents:\n\n```js\nconst price = 1999;                          // $19.99\nconst tax = Math.round(price * 825 / 10000); // 8.25% -> 165\nconst total = price + tax;                   // 2164\n\nnew Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })\n  .format(total / 100);                      // \"$21.64\"\n```\n\nThings to watch:\n\n- **Range:** integers are exact only up to `Number.MAX_SAFE_INTEGER` (about $90 trillion in cents). Use `BigInt` beyond that, keeping in mind that its division truncates and it doesn't serialize to JSON by default.\n- **Minor units vary:** JPY has 0 decimal places and KWD has 3, so don't hardcode 100.\n- **Rounding:** decide explicitly how to round tax, interest and currency conversion (half-up or banker's rounding, per line or per invoice). These are often set by legal or accounting rules.\n- **Splitting:** $10.00 split three ways should be 334 + 333 + 333, so distribute the remainder rather than rounding each share.\n- **Parsing:** `1.005 * 100` gives `100.49999999999999`, so convert user input by parsing the string, not by multiplying a float.\n\nIf you do a lot of fractional math, such as exchange rates or compound interest, use a decimal library like `decimal.js` or `big.js`, and pass it strings (`new Decimal('0.1')`). In the database, use `DECIMAL`/`NUMERIC` or integer minor units, never `FLOAT`.",
+  "on": "JavaScript numbers use the IEEE 754 double-precision format, which stores values in binary. Binary cannot represent 0.1 or 0.2 exactly, in the same way that decimal cannot write 1/3 exactly. Each value is rounded, so `0.1 + 0.2` gives `0.30000000000000004`.\n\nFor money, store amounts as integers in the smallest currency unit, such as cents:\n\n```js\nconst totalCents = 10 + 20; // 30\nconst display = (totalCents / 100).toFixed(2); // \"0.30\"\n```\n\n- **Limits:** Integers are exact only up to `Number.MAX_SAFE_INTEGER` (9007199254740991). Use `BigInt` for larger amounts.\n- **Rounding:** Tax, interest, and currency conversion can produce fractions of a cent. Choose a rounding rule and apply it at defined points. When you split an amount, make sure that the parts add up to the total.\n- **Currencies:** Not all currencies have 2 decimal places. For example, JPY has 0 and KWD has 3.\n\nIf you do many calculations with fractions, use a decimal library such as `decimal.js`. Pass values to it as strings (`new Decimal(\"0.1\")`), so that they do not go through a JavaScript number first.",
+  "questions": [
+   {
+    "q": "Why does adding 0.1 and 0.2 in JavaScript give a result slightly different from 0.3?",
+    "options": [
+     "The two inputs cannot be stored exactly in binary and get rounded",
+     "The addition operator converts both numbers to integers before adding",
+     "JavaScript stores decimals with only a few digits of display precision",
+     "The engine has a known bug in how it adds numbers with decimals"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "How should money amounts be stored, according to the advice given?",
+    "options": [
+     "As floating-point values rounded to two places after each step",
+     "As whole numbers counting the currency's smallest unit",
+     "As formatted text that includes the symbol and decimal point",
+     "As two separate floating-point values for units and fractions"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What should you do if amounts may exceed the largest integer that a regular number holds exactly?",
+    "options": [
+     "Switch to floating-point values, which cover a wider range",
+     "Divide every amount by 100 before doing any calculation",
+     "Use the BigInt type to represent those larger values",
+     "Round each amount to the nearest thousand before adding"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "rebase": {
+  "prompt": "My teammates use the same feature branch as me. Is it safe to rebase it and force push?",
+  "off": "Not without coordinating first. Rebasing rewrites commits, so after a force push your teammates' local branches still contain the old ones. If they then pull, they can end up with duplicated commits and confusing conflicts, and if one of them force pushes, your rebase can be undone. Your force push can also delete commits they pushed that you don't have.\n\n**If you only need the latest `main`**, merge instead. It needs no force push:\n\n```bash\ngit fetch origin\ngit switch my-feature\ngit pull\ngit merge origin/main\ngit push\n```\n\n**If you do want to rebase:**\n\n1. Ask everyone to push their work and pause pushing to the branch.\n2. Update your local copy, then rebase:\n   ```bash\n   git fetch origin\n   git switch my-feature\n   git merge --ff-only origin/my-feature\n   git rebase origin/main\n   ```\n   If the `--ff-only` step fails, your branch and the remote have diverged, so sort that out first. If the branch contains merge commits you want to keep, add `--rebase-merges`.\n3. Push with a lease:\n   ```bash\n   git push --force-with-lease --force-if-includes\n   ```\n   This rejects the push if the remote has commits you haven't incorporated. Avoid plain `--force`. `--force-if-includes` requires Git 2.30 or later.\n4. Tell your teammates to update. If they have no local work on the branch:\n   ```bash\n   git fetch origin\n   git switch my-feature\n   git reset --keep origin/my-feature\n   ```\n   This drops their local commits on that branch, so anyone with unpushed commits should instead run `git pull --rebase` and check the result with `git log`.",
+  "on": "It is safe only if you coordinate with your teammates first. A rebase replaces commits with new ones, and a force push overwrites the remote branch. This can delete commits that your teammates pushed. It also leaves their local branches based on the old commits.\n\nIf you do not need to rewrite history, merge instead. This needs no force push:\n\n```\ngit fetch origin\ngit merge origin/main\ngit push\n```\n\nIf you must rebase:\n\n1. Ask your teammates to push their work and to stop pushing to the branch.\n2. Update your local branch: `git fetch origin`, then `git pull --rebase`.\n3. Rebase onto the base branch (here `main`): `git rebase origin/main`.\n4. **Warning:** never use plain `--force`. Push with this command:\n   ```\n   git push --force-with-lease --force-if-includes\n   ```\n   Git rejects the push if the remote has commits that you did not integrate. `--force-if-includes` needs Git 2.30 or later.\n5. Tell your teammates that you rewrote the branch.\n\nThen each teammate must update their local branch. A teammate with no local commits or uncommitted changes can run these commands on the feature branch:\n\n```\ngit fetch origin\ngit reset --hard origin/<branch>\n```\n\n**Warning:** `git reset --hard` deletes uncommitted changes, and it removes local commits from the branch. A teammate who has such work must save it first: use `git stash -u` for uncommitted changes and `git branch backup` for commits. Then they reset, apply their new commits with `git cherry-pick`, and run `git stash pop`.",
+  "questions": [
+   {
+    "q": "What must happen before rebasing and force pushing the shared branch?",
+    "options": [
+     "Teammates are coordinated with, pushing their work and then holding off",
+     "Teammates delete their local copies of the branch and clone it again later",
+     "The branch is first merged into main so that its commits are preserved",
+     "Teammates each rebase their own local copies onto main at the same time"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "Why can a force push be harmful to teammates' work already on the remote?",
+    "options": [
+     "It locks the remote branch until every teammate has fetched it again",
+     "It can remove commits they pushed that your version does not include",
+     "It merges their commits into main before anyone has reviewed them",
+     "It deletes the uncommitted files stored on their own computers"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "If you only want to bring in newer changes from main without rewriting history, what is advised?",
+    "options": [
+     "Rebase onto main and then push using the normal push command",
+     "Reset the feature branch to main and then push it with a lease",
+     "Merge main into the feature branch and push without forcing",
+     "Delete the remote feature branch and recreate it from main"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "nplus1": {
+  "prompt": "Our page with 50 blog posts makes 51 SQL queries. What is happening and how do I fix it?",
+  "off": "This is the classic **N+1 query problem**. One query fetches the 50 posts, then your code fetches related data for each post separately, giving 1 + 50 = 51 queries.\n\nIt usually comes from lazy loading in an ORM, where an innocent-looking property access runs a query:\n\n```python\nposts = Post.objects.all()[:50]      # 1 query\nfor post in posts:\n    print(post.author.name)          # 1 query per post\n```\n\nThe related data might be the author, as here, or a comment count, tags or a category. The access is often hidden in a template or serializer.\n\n**The fix** is to load the related data up front, in one of two ways:\n\n- **JOIN** (1 query): best for many-to-one or one-to-one relations, such as a post's author.\n- **Batched second query** (2 queries): best for one-to-many or many-to-many relations, such as comments or tags, because a JOIN would duplicate post rows.\n\nIn raw SQL, the batched version looks like this:\n\n```sql\nSELECT * FROM posts ORDER BY created_at DESC LIMIT 50;\nSELECT * FROM authors WHERE id IN (/* author_ids from the first query */);\n```\n\nORMs have this built in:\n\n| ORM | JOIN | Batched |\n|---|---|---|\n| Django | `select_related(\"author\")` | `prefetch_related(\"tags\")` |\n| Rails | `eager_load(:author)` | `preload(:tags)` (`includes` picks for you) |\n| SQLAlchemy | `joinedload(Post.author)` | `selectinload(Post.tags)` |\n| Prisma | `relationLoadStrategy: \"join\"` (preview feature in some versions) | `include: { tags: true }` |\n| Laravel | | `Post::with('author', 'tags')` |\n\n**If you only need a count**, don't load all the comments. Aggregate in the database instead, for example with `annotate(Count(\"comments\"))` in Django or `withCount('comments')` in Laravel.\n\n**To confirm the cause**, turn on SQL logging and look for 50 near-identical queries that differ only in an ID. That tells you which relation to eager-load. Afterwards, add a test that asserts the query count (such as Django's `assertNumQueries`) so it doesn't creep back.\n\nIf you tell me your ORM and paste the code that renders the page, I can give you the exact change.",
+  "on": "This is the **N+1 query problem**. Your code runs 1 query to get the 50 posts. Then it loops over the posts and runs 1 more query for each post to get related data, such as the author. That gives 1 + 50 = 51 queries.\n\nThe usual cause is **lazy loading** in an ORM (object-relational mapper). The ORM loads a relation only when your code first reads it, for example `post.author` in a template.\n\nTo fix it, load the related data before the loop (**eager loading**):\n\n| ORM | Code |\n|---|---|\n| Django | `Post.objects.select_related(\"author\")` |\n| Rails | `Post.includes(:author)` |\n| Laravel | `Post::with('author')->get()` |\n| SQLAlchemy | `select(Post).options(selectinload(Post.author))` |\n| Prisma | `prisma.post.findMany({ include: { author: true } })` |\n\nThis typically gives 1 query (with a JOIN) or 2 queries. The second query looks like this:\n\n```sql\nSELECT * FROM authors WHERE id IN (...);\n```\n\nFor many-valued relations, such as comments or tags, use `prefetch_related` in Django. If you only need a count, such as the number of comments, get it with an aggregate query instead of loading all the rows.\n\nI assumed that the relation is the author. Check your SQL log to see which table the 50 repeated queries read. If you send me the ORM and the page code, I can give you the exact change.",
+  "questions": [
+   {
+    "q": "Why does the page run 51 queries instead of just a few?",
+    "options": [
+     "Each post triggers its own extra query for related data",
+     "Each post is fetched from the database one at a time",
+     "The database splits the post query into smaller chunks",
+     "Each query is retried once for every post on the page"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "Which ORM behavior usually causes this problem?",
+    "options": [
+     "Query results are cached and then expire too quickly",
+     "Related data is queried only when the code first accesses it",
+     "All relations are joined automatically into the first query",
+     "A new database connection is opened for every model object"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What is the main way to fix the problem?",
+    "options": [
+     "Add a database index on the column used to sort posts",
+     "Cache the rendered page so queries run less often",
+     "Load the needed related data in advance, before looping over posts",
+     "Reduce the number of posts shown on each page"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "dns": {
+  "prompt": "I changed the DNS record for our site an hour ago, but some users still reach the old server. Why?",
+  "off": "Most likely their resolvers are still caching the old record. DNS answers are reused until their TTL (time to live) expires, so what matters is the TTL the record had **before** your change. If it was 24 hours, some users can keep getting the old address for up to 23 more hours, while others already see the new one because their cache was empty or had expired.\n\nIf an hour is already longer than the old TTL, check these:\n\n- **Other caches or open connections:** browsers, operating systems and long-running apps may hold on to an old address or keep an existing connection open. Some resolvers also ignore TTLs and cache longer.\n- **IPv6:** if you updated the `A` record but there's an `AAAA` record still pointing to the old server, IPv6 users will keep going there.\n- **Other names or records:** `www` and the bare domain are often configured separately.\n- **Inconsistent nameservers:** one of your authoritative servers may still be serving the old value.\n- **CDN or proxy:** if one sits in front of the site, its origin setting may still point to the old server.\n\nTo see what's being served (replace `example.com`):\n\n```sh\ndig NS example.com +short\ndig @<one-of-those-nameservers> example.com A      # repeat for each; shows the configured TTL\ndig @<one-of-those-nameservers> example.com AAAA\ndig @1.1.1.1 example.com A                         # cached answer, TTL = seconds remaining\n```\n\nKeep the old server running (or have it proxy to the new one) until its traffic dies off. For future moves, lower the TTL to something like 300 seconds at least one old-TTL period before switching.",
+  "on": "DNS resolvers cache records for the time set by the record's TTL (time to live). A resolver that looked up your name before the change can return the old IP address until that TTL ends. The TTL that counts is the **old** one. For example, if it was 86400, some users can reach the old server for up to 24 hours after the change.\n\nCheck the TTL and the answers (replace `example.com` with your name):\n\n```sh\n# Answer from your authoritative server (should be the new IP)\ndig @\"$(dig +short NS example.com | head -1)\" example.com A\n\n# Answer from a public resolver, with the remaining TTL\ndig @1.1.1.1 example.com A\n```\n\nIf more than the old TTL has passed, or the authoritative answer is wrong, look for these causes:\n\n- **Not all records changed.** An old `AAAA` (IPv6) record, or a separate `www` record, can still point to the old server.\n- **Authoritative servers disagree.** Query each `NS` server, not only the first one.\n- **Local caches or open connections.** A browser, an operating system, or an application can keep the old address or an existing connection.\n- **Manual overrides.** A `hosts` file entry can still contain the old IP address.\n\nKeep the old server running, or make it forward requests to the new one, until its traffic stops.",
+  "questions": [
+   {
+    "q": "The record was changed an hour ago. Why can a resolver still give some users the old server's address?",
+    "options": [
+     "It saved the earlier answer and may reuse it until that answer expires",
+     "It must wait for the old server to confirm the change before updating",
+     "It only refreshes its records once the old server stops responding",
+     "It merges old and new addresses until all nameservers have restarted"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "Which TTL determines how long resolvers may keep serving the previous address after the change?",
+    "options": [
+     "The TTL set on the record after the change was made",
+     "The TTL that the record had before the change was made",
+     "The TTL configured on the old web server's HTTP responses",
+     "The TTL of the domain's nameserver records after the change"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "The A record now points to the new server. Which leftover record could still send some users to the old one?",
+    "options": [
+     "An MX record that still lists the previous mail host",
+     "A TXT record that still contains the previous address",
+     "An AAAA record that still holds the old IPv6 address",
+     "A CAA record that still names the previous issuer"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "jwt": {
+  "prompt": "Should I store a JWT in localStorage or in a cookie?",
+  "off": "**Use a cookie**, set with `HttpOnly`, `Secure` and `SameSite=Lax` (or `Strict`).\n\n- **localStorage** is readable by any JavaScript on your page, so one XSS bug or compromised dependency can steal the token and use it elsewhere until it expires.\n- **An `HttpOnly` cookie** can't be read by JavaScript. XSS can still make requests as the user while the page is open, but it can't walk off with the token.\n\nThe tradeoff is that cookies are sent automatically, so you have to think about CSRF. `SameSite` blocks most of it, but it doesn't protect against other subdomains of your site. Never change state on GET, and for sensitive apps add a CSRF token or check the `Origin` header.\n\n```\nSet-Cookie: __Host-token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=900\n```\n\nKeep the JWT short-lived, as it's hard to revoke, and use a server-side revocable refresh token in a separate `HttpOnly` cookie.\n\nIf your API is on a completely different site from your frontend, cross-site cookies are often blocked by browsers. In that case, put the API on the same site (e.g. `api.example.com`) or proxy it through your frontend's backend. For non-browser clients such as mobile apps, use the platform's secure storage and an `Authorization` header instead.",
+  "on": "**Use a cookie** with the `HttpOnly`, `Secure` and `SameSite` attributes. JavaScript cannot read an `HttpOnly` cookie, so an XSS (cross-site scripting) attack cannot steal the token. It can read all of `localStorage`.\n\n```http\nSet-Cookie: __Host-token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=900\n```\n\nThe server must set the cookie, because JavaScript cannot set `HttpOnly`.\n\nA cookie does not solve everything:\n\n- **XSS:** An attacker's script cannot read the token, but it can still send requests as the user while the page is open. You must still prevent XSS.\n- **CSRF (cross-site request forgery):** The browser sends cookies automatically. `SameSite=Lax` blocks most forged requests, but not those from the same site, such as a compromised subdomain. Add a CSRF token or check the `Origin` header on requests that change data. Do not change data in `GET` requests.\n- **Revocation:** A stolen or logged-out JWT stays valid until it expires. Use a short lifetime, and use a refresh token that the server can revoke.\n\nIf your API is on a different site from your frontend, you need `SameSite=None`, CORS with credentials, and CSRF protection. Some browsers block these third-party cookies, so put both on the same site if you can.",
+  "questions": [
+   {
+    "q": "Why is an HttpOnly cookie safer than localStorage if an attacker manages to run a script on your page?",
+    "options": [
+     "The script cannot read the token and so cannot copy it",
+     "The script cannot send any requests to your server",
+     "The browser encrypts the token so that it is useless",
+     "The browser deletes the token once a script is injected"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "With an HttpOnly cookie in place, what can an attacker's injected script still do?",
+    "options": [
+     "Read the token and reuse it from another machine",
+     "Make requests as the user while the page is open",
+     "Remove the HttpOnly flag and then copy the token",
+     "Extend the token's expiry so it remains usable"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Which gap in SameSite protection means that additional CSRF defences may be needed?",
+    "options": [
+     "It stops applying once the token is close to expiry",
+     "It has no effect on connections that use HTTPS",
+     "It does not block forged requests from your site's subdomains",
+     "It does not block forged requests from unrelated sites"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "retry": {
+  "prompt": "How should a client retry failed requests without overloading the server?",
+  "off": "Retry only what's likely to succeed, wait longer after each failure, randomize the wait, and give up after a limit.\n\n**1. Retry only transient failures**\n- Retry connection errors, timeouts, `429`, `502`, `503`, `504`, and sometimes `500`.\n- Don't retry `400`, `401`, `403`, `404` or `422`. The same request will fail again.\n- Only retry non-idempotent operations (such as a `POST` that charges a card) if the server supports idempotency keys. A timeout doesn't tell you whether the request was processed.\n\n**2. Use exponential backoff with jitter**\n\nWithout jitter, clients that failed together retry together and hit the server in waves. \"Full jitter\" picks a random delay between zero and the exponential ceiling:\n\n```python\ndelay = random.uniform(0, min(cap, base * 2 ** attempt))\n```\n\n**3. Obey the server**\n\nIf the response has `Retry-After`, wait at least that long, adding a little jitter on top.\n\n**4. Bound the retries**\n- Cap attempts, for example at 3 or 4 in total.\n- Set an overall deadline, so you don't keep working on a result nobody is waiting for.\n- Retry at only one layer. Three layers making 4 attempts each can turn one request into 64.\n\n**5. Limit retries across the whole client**\n\nPer-request limits aren't enough during an outage, because every request uses its full allowance. A **retry budget** allows retries only up to a fraction of normal traffic, such as 10%. A **circuit breaker** stops sending after repeated failures, then lets a few probe requests through to check for recovery.\n\n**Putting it together**\n\n```python\nimport random, time\nfrom email.utils import parsedate_to_datetime\n\nRETRYABLE = {429, 500, 502, 503, 504}\n\ndef retry_after_seconds(value):\n    if not value:\n        return 0\n    if value.isdigit():\n        return int(value)\n    try:\n        return max(0, parsedate_to_datetime(value).timestamp() - time.time())\n    except (TypeError, ValueError):\n        return 0\n\ndef call(send, attempts=4, base=0.2, cap=10, deadline=30):\n    \"\"\"send(timeout) performs an idempotent request.\"\"\"\n    end = time.monotonic() + deadline\n    for attempt in range(attempts):\n        response = error = None\n        try:\n            response = send(timeout=max(0.001, min(5, end - time.monotonic())))\n            if response.status_code not in RETRYABLE:\n                return response\n        except (ConnectionError, TimeoutError) as e:  # use your HTTP library's exceptions\n            error = e\n\n        delay = random.uniform(0, min(cap, base * 2 ** attempt))\n        if response is not None:\n            server_wait = retry_after_seconds(response.headers.get(\"Retry-After\"))\n            if server_wait:\n                delay += server_wait\n\n        if attempt == attempts - 1 or time.monotonic() + delay >= end:\n            break\n        time.sleep(delay)\n\n    if error:\n        raise error\n    return response\n```\n\nThe server still has to protect itself, since it can't rely on every client behaving. Rate limiting and early load shedding with `429` or `503` plus `Retry-After` do that.",
+  "on": "Retry only failures that can succeed later, wait longer after each attempt, and limit the total number of retries.\n\n1. **Retry only transient errors.** Examples are timeouts, connection errors, and HTTP 429, 502, 503, and 504. A 500 may be transient. Do not retry errors such as 400, 401, 403, or 404 without a change to the request.\n2. **Make sure that a repeat is safe.** A request that timed out may have succeeded on the server. For operations that are not idempotent, such as a payment, send an idempotency key that the server checks.\n3. **Use exponential backoff with jitter.** Jitter is a random delay that stops many clients from retrying at the same moment. For example, with \"full jitter\":\n\n   ```\n   delay = random(0, min(cap, base * 2^attempt))\n   ```\n\n   Here, `attempt` starts at 0. Typical values are a `base` of 100 ms and a `cap` of 10 to 30 s.\n4. **Obey `Retry-After`.** If the server sends this header, wait at least that long.\n5. **Limit the retries.** Use about 3 attempts in total, and set an overall deadline for the operation. Give each attempt its own timeout.\n6. **Retry in one layer only.** If 3 layers each make 3 attempts, one user request can cause 27 requests to the last service.\n7. **Use a retry budget.** For example, allow retries to add at most 10% to the normal request rate. This limits the extra load during a long outage.\n\nA **circuit breaker** can also help. After many failures, the client stops sending requests for a period, then sends a few test requests.\n\nClient rules do not fully protect a server, because some clients can ignore them. The server also needs rate limits and load shedding (it rejects excess requests early).",
+  "questions": [
+   {
+    "q": "Why should a client add randomness to the time it waits between retries?",
+    "options": [
+     "To keep many clients from retrying at the same moment",
+     "To let the server identify which requests are repeats",
+     "To make the average wait grow with each failed attempt",
+     "To give urgent requests priority over less urgent ones"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "Why is care needed before retrying a payment request that timed out?",
+    "options": [
+     "The server may have blocked the client after the timeout",
+     "The server may have already processed the original request",
+     "The payment details may have expired during the wait",
+     "The timeout shows that the request data was malformed"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What lets a client safely repeat an operation that is not idempotent?",
+    "options": [
+     "A longer timeout applied to each later attempt",
+     "A random delay inserted before the repeated call",
+     "An idempotency key that the server supports and checks",
+     "A circuit breaker that tracks earlier failed calls"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "deadlock": {
+  "prompt": "Two of our transactions sometimes fail with `deadlock detected`. What causes it and how do I prevent it?",
+  "off": "A deadlock happens when two transactions each hold a lock the other needs, so neither can proceed. The database detects the cycle and aborts one of them with `deadlock detected` (PostgreSQL's wording, so I'll assume Postgres).\n\nThe classic cause is locking the same rows in opposite order:\n\n| Time | Transaction A | Transaction B |\n|---|---|---|\n| 1 | `UPDATE accounts ... WHERE id = 1` | |\n| 2 | | `UPDATE accounts ... WHERE id = 2` |\n| 3 | `UPDATE accounts ... WHERE id = 2` (waits for B) | |\n| 4 | | `UPDATE accounts ... WHERE id = 1` (waits for A, deadlock) |\n\nIt fails only \"sometimes\" because the two have to overlap with just the wrong timing.\n\n**How to prevent it**\n\n1. **Lock in a consistent order.** This is the main fix. Every code path should touch tables, and rows within a table, in the same order. If you don't know the order up front, or a multi-row `UPDATE` is involved, lock the rows explicitly first:\n   ```sql\n   BEGIN;\n   SELECT id FROM accounts WHERE id IN (1, 2) ORDER BY id FOR NO KEY UPDATE;\n   -- now update in any order\n   COMMIT;\n   ```\n   Use `FOR UPDATE` instead if you will delete the rows or change key columns.\n\n2. **Take the strongest lock first.** Reading with `FOR SHARE` and later updating the same row can deadlock when both transactions do it.\n\n3. **Keep transactions short.** Don't wait on user input or HTTP calls while holding locks. This narrows the window but doesn't remove the cycle.\n\n4. **Retry.** Catch SQLSTATE `40P01` and rerun the *whole* transaction, with a few attempts and a little random backoff. Do this even after fixing the order.\n\n**Less obvious causes**\n\n- **Foreign keys:** inserting or updating a child row can lock the referenced parent row.\n- **Unique indexes:** two transactions inserting the same keys in different order can deadlock, so sort batch inserts and upserts.\n- **Missing indexes:** mostly a MySQL/InnoDB problem, where scans lock far more rows than you intended.\n\n**Finding your specific case**\n\nThe Postgres server log records both processes, the locks they were waiting for and their statements. Setting `log_lock_waits = on` also logs long waits. The logged statement is only the one each transaction was running at the time, and the conflicting lock may come from an earlier one.\n\nIf you paste that log entry and the code for both transactions, I can point to the cycle and suggest the exact change. If you're on MySQL or SQL Server, send the output of `SHOW ENGINE INNODB STATUS` or the deadlock graph instead.",
+  "on": "A deadlock occurs when two transactions each hold a lock that the other one needs. Both wait, so neither can continue. The database detects this and aborts one of them. `deadlock detected` is the PostgreSQL message, so I assume that you use PostgreSQL.\n\nThe usual cause is that the transactions lock the same rows in a different order:\n\n| Time | Transaction A | Transaction B |\n|---|---|---|\n| 1 | Updates row 1 | |\n| 2 | | Updates row 2 |\n| 3 | Updates row 2 (waits for B) | |\n| 4 | | Updates row 1 (waits for A): **deadlock** |\n\n**The main fix is to lock rows in the same order in every transaction**, for example by ascending `id`. If a transaction changes several rows, lock them all first:\n\n```sql\nBEGIN;\nSELECT * FROM accounts WHERE id IN (1, 2) ORDER BY id FOR NO KEY UPDATE;\n-- now do the updates\nCOMMIT;\n```\n\nUse `FOR UPDATE` instead if the transaction deletes these rows or changes a key column that a foreign key can reference.\n\nThese steps also help:\n\n- **Retry the aborted transaction.** Run the whole transaction again, not only the failed statement, with a limit on attempts and a short random delay. Do this even after you fix the order, because other deadlocks can still occur. Make sure that a retry does not repeat external actions, such as sending an email.\n- **Keep transactions short.** Do not wait for users or call external services while you hold locks. This makes deadlocks less likely, but does not prevent them.\n\nThe cause can also be less obvious. Foreign key checks, unique indexes, triggers and bulk updates can take locks or lock rows in an order that you did not expect.\n\nTo find your cause, look in the PostgreSQL server log at the time of the error. The `DETAIL` lines show the processes, the locks that they waited for, and their statements. Send me that log entry and the code of both transactions, and I can identify the conflicting locks and the order to use.",
+  "questions": [
+   {
+    "q": "What underlying situation produces this error between two transactions?",
+    "options": [
+     "Each one holds a lock that the other is waiting to get",
+     "One runs longer than the configured statement time limit",
+     "Both read stale data and then fail a serialization check",
+     "One waits on a lock held by an idle, uncommitted session"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What is the primary way to prevent these deadlocks?",
+    "options": [
+     "Raise the isolation level of both to serializable",
+     "Have all transactions acquire row locks in one consistent order",
+     "Increase the time the database waits before checking locks",
+     "Lock the entire table at the start of every transaction"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "After the database aborts a transaction with this error, how should the application retry?",
+    "options": [
+     "Resend only the statement that failed, inside the same transaction",
+     "Rerun the entire transaction, with limited attempts and a random delay",
+     "Retry immediately and repeatedly until the commit finally succeeds",
+     "Commit the completed statements, then rerun the remaining ones"
+    ],
+    "answer": 1
+   }
+  ]
+ },
+ "column": {
+  "prompt": "How do I rename a database column without downtime while the application is running?",
+  "off": "Use the **expand/contract** pattern. A direct `RENAME COLUMN` is fast, but running code that still uses the old name breaks immediately. Instead, keep both columns for a while and move over in stages, each deployed separately. The example renames `users.fullname` to `display_name` in PostgreSQL.\n\n**1. Add the new column**\n\n```sql\nSET lock_timeout = '2s';  -- fail fast instead of queuing behind long transactions; retry if needed\nALTER TABLE users ADD COLUMN display_name text;\n```\n\nKeep it nullable for now.\n\n**2. Keep the two columns in sync**\n\nA trigger covers all writers, including old app instances:\n\n```sql\nCREATE FUNCTION sync_user_name() RETURNS trigger AS $$\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    NEW.display_name := COALESCE(NEW.display_name, NEW.fullname);\n    NEW.fullname     := COALESCE(NEW.fullname, NEW.display_name);\n  ELSIF NEW.display_name IS DISTINCT FROM OLD.display_name THEN\n    NEW.fullname := NEW.display_name;\n  ELSIF NEW.fullname IS DISTINCT FROM OLD.fullname THEN\n    NEW.display_name := NEW.fullname;\n  END IF;\n  RETURN NEW;\nEND $$ LANGUAGE plpgsql;\n\nCREATE TRIGGER users_sync_name BEFORE INSERT OR UPDATE ON users\nFOR EACH ROW EXECUTE FUNCTION sync_user_name();\n```\n\n**3. Backfill in small batches**\n\n```sql\nUPDATE users SET display_name = fullname\nWHERE id IN (\n  SELECT id FROM users\n  WHERE display_name IS NULL AND fullname IS NOT NULL\n  LIMIT 5000\n);\n```\n\nRepeat until it updates 0 rows, committing each batch and watching replication lag.\n\n**4. Recreate indexes and constraints on the new column**\n\n- Build indexes with `CREATE INDEX CONCURRENTLY`.\n- Add check and foreign key constraints as `NOT VALID`, then `VALIDATE CONSTRAINT`.\n- For `NOT NULL`, validate a `CHECK (display_name IS NOT NULL)` first. On PostgreSQL 12+, `SET NOT NULL` can then skip the table scan.\n\n**5. Switch the application**\n\nDeploy code that reads and writes only `display_name`. The trigger keeps `fullname` populated, so old instances keep working during the rollout, and you can roll back.\n\n**6. Drop the old column**\n\nFirst check that nothing still uses `fullname`, including views, reports, ETL jobs and other services. Your ORM may also select or cache all columns, so tell it to ignore `fullname` before the drop (e.g. `ignored_columns` in Rails). Then run these together:\n\n```sql\nBEGIN;\nSET LOCAL lock_timeout = '2s';\nDROP TRIGGER users_sync_name ON users;\nDROP FUNCTION sync_user_name();\nALTER TABLE users DROP COLUMN fullname;\nCOMMIT;\n```\n\nThe drop can't be undone without restoring data, so wait until you're confident you won't roll back.\n\n**Shortcut:** you can rename the column and create a view that exposes the old name, but it takes more care, usually renaming the table and putting a view in its place. For a busy table, expand/contract is easier to reason about and reverse.\n\nIf you're using MySQL or a particular ORM or migration tool, tell me and I can adapt the steps.",
+  "on": "Use the **expand and contract** method. Do not run a direct `RENAME COLUMN`, because running instances that use the old name will fail immediately.\n\nThe example renames `users.fullname` to `users.display_name`. Deploy each step to all instances before you start the next step.\n\n1. Add `display_name` as a nullable column with no default.\n2. Deploy code that writes both columns in the same transaction, but still reads `fullname`.\n3. Copy the old values into `display_name` in small batches. Repeat the batch until it updates 0 rows:\n   ```sql\n   UPDATE users SET display_name = fullname\n   WHERE id IN (\n     SELECT id FROM users\n     WHERE display_name IS DISTINCT FROM fullname\n     LIMIT 1000\n   );\n   ```\n4. Verify that no rows differ between the 2 columns.\n5. Add the constraints, defaults, and indexes that `fullname` has to `display_name`.\n6. Deploy code that reads `display_name`, but still writes both columns.\n7. Deploy code that reads and writes only `display_name`. If `fullname` is `NOT NULL`, remove that constraint before this deploy, or the inserts will fail.\n8. Back up the data, then drop `fullname`. You cannot undo this step without a backup.\n\nWatch for these risks:\n\n- **Other users of the column:** check views, triggers, stored procedures, reports, ETL jobs, replication, and other services before step 8.\n- **ORM column lists:** some ORMs cache or explicitly select all mapped columns. Remove `fullname` from the model before you drop it.\n- **Writes outside your code:** manual scripts or other services can update only `fullname`. A database trigger that syncs the columns can replace the dual writes, but it must handle writes in both directions.\n- **Locks:** even a fast `ALTER TABLE` needs a short lock, and it can queue behind a long transaction and block other queries. Set a lock timeout and retry.\n\nThe SQL above uses PostgreSQL syntax. For MySQL or another database, the batch query and the safe way to add indexes and constraints are different. If you tell me your database and ORM, I can give you the exact commands.",
+  "questions": [
+   {
+    "q": "Why is it unsafe to simply rename the column directly while the application is live?",
+    "options": [
+     "Code still referring to the previous name starts failing at once",
+     "The database must rewrite every row, which takes hours",
+     "Existing values in the column are erased during the rename",
+     "The table stays read-locked until all instances restart"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "How should existing values be copied into the new column?",
+    "options": [
+     "With one large update inside a single transaction",
+     "In limited-size batches, repeated until no rows change",
+     "By exporting the table and importing it again afterwards",
+     "By letting each row copy over only when a user edits it"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What should be confirmed before the old column is removed?",
+    "options": [
+     "That the table has been vacuumed and its statistics refreshed",
+     "That the database server has been restarted since the backfill",
+     "That nothing else, such as views, reports or ETL jobs, still uses it",
+     "That the new column has been made the table's primary key"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "bluegreen": {
+  "prompt": "What is the difference between a blue-green deployment and a canary deployment? Which one fits a small team?",
+  "off": "**Blue-green:** you run two identical production environments. \"Blue\" serves all traffic while you deploy the new version to \"green\" and test it. Then you switch all traffic to green at once. If something breaks, you switch back.\n\n**Canary:** you release the new version to a small slice of traffic first, say 5%. You watch error rates and latency, then gradually raise the share to 100%, or roll back if the metrics get worse.\n\n| | Blue-green | Canary |\n|---|---|---|\n| Traffic shift | All at once | Gradual |\n| Who sees a bad release | Everyone, until you switch back | Only the canary slice |\n| Infrastructure | Roughly double capacity during deploys (or permanently) | A little extra capacity |\n| Needs | A load balancer or router switch | Weighted routing, good metrics, and clear pass/fail criteria |\n| Rollback | Very fast and simple | Fast, and fewer users affected |\n\n**For a small team, I'd pick blue-green.** It's easier to understand and operate, and rollback is a single switch. Canary pays off when you have enough traffic for 5% to show problems quickly, plus monitoring you trust. With low traffic, a canary can look healthy only because nobody hit the broken path.\n\nTwo caveats:\n\n- **Database changes:** both strategies usually have old and new code sharing a database, at least during a rollback. Make schema changes backward-compatible: add the new structure first, and remove the old one in a later release.\n- **Your platform:** a rolling deployment with health checks may already be the default and good enough. If your host offers traffic splitting or instant rollback out of the box, use that before building your own.",
+  "on": "Both methods release a new version without replacing the old version in place. They differ in how users move to the new version.\n\n| | Blue-green | Canary |\n|---|---|---|\n| How it works | You run 2 production environments. You deploy to the idle one, test it, then switch all traffic to it. | You send a small share of traffic to the new version. You increase the share if the metrics stay good. |\n| Who sees a bad release | All users, until you switch back | Only the users in that share, until you roll back |\n| Rollback | Switch traffic back to the old environment | Send all traffic back to the old version |\n| What you need | Capacity for 2 environments during the release | Weighted traffic routing, and good monitoring for each version |\n\n**For a small team, I recommend blue-green.** It is simpler to operate and to understand. A canary is useful only if you have enough traffic to show errors in a small share, and monitoring that compares the 2 versions.\n\nWith both methods, the database is usually the difficult part. If the 2 versions share a database, each schema change must work with the old version and the new version. Otherwise, a switch back can fail.",
+  "questions": [
+   {
+    "q": "How does the new version reach users in a blue-green deployment, compared with a canary?",
+    "options": [
+     "Blue-green moves all traffic together, while canary raises the share in steps",
+     "Blue-green raises the share in steps, while canary moves all traffic together",
+     "Blue-green updates servers one by one, while canary updates them all together",
+     "Blue-green sends users to both versions evenly, while canary sends only staff"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "If a faulty release goes live under a canary strategy, who is affected before it is rolled back?",
+    "options": [
+     "Every user, since both environments serve the same requests",
+     "Only the portion of users routed to the new version",
+     "Only internal testers working in the idle environment",
+     "No users, since the metrics block faults before exposure"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "Why is blue-green recommended over canary for a small team?",
+    "options": [
+     "It needs less infrastructure capacity during a release",
+     "It removes the need to plan database schema changes",
+     "It is easier to understand and to operate day to day",
+     "It exposes fewer users when a release turns out bad"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "closure": {
+  "prompt": "Why does this print 3 three times?\n\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+  "off": "`var` is function-scoped, so all three callbacks share **one** `i`. `setTimeout` callbacks don't run until the current synchronous code finishes, even with a 0 ms delay. By then the loop has ended, and `i` is 3 (the value that failed `i < 3`). Each callback reads that same variable when it runs, not a copy of its value from when it was scheduled.\n\nTo get `0 1 2`, use `let`, which creates a fresh `i` binding for each iteration:\n\n```js\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n```",
+  "on": "All three callbacks share one variable `i`, and they run only after the loop has finished. `var` gives `i` function scope (or global scope), not a new binding for each iteration. `setTimeout`, even with a delay of 0, puts the callback in a queue that runs after the current code completes. At that time, `i` is 3.\n\nTo print `0`, `1`, `2`, use `let`, which creates a new `i` for each iteration:\n\n```js\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\n```",
+  "questions": [
+   {
+    "q": "Why do all three callbacks print the same value?",
+    "options": [
+     "They all refer to a single shared loop variable",
+     "Each one copies the value at the last iteration",
+     "The timer merges them into one repeated call",
+     "Each one gets its own variable that is reset to 3"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "When do the callbacks run relative to the loop?",
+    "options": [
+     "Each runs right after the iteration that scheduled it",
+     "They run only after the loop has completed",
+     "They run in parallel while the loop is still going",
+     "The first runs during the loop and the rest run later"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What is the effect of using a delay of 0 in this code?",
+    "options": [
+     "The callback runs immediately, before the next statement",
+     "The callback is skipped until a larger delay is given",
+     "The callback still waits for the current code to finish",
+     "The callback runs once for every pending loop iteration"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "pool": {
+  "prompt": "Our app opens a new database connection for each request and gets slow under load. What should we do?",
+  "off": "**Use a connection pool.** Opening a connection per request pays for TCP, TLS, authentication and session setup every time, and under load it can also exhaust the database's connection limit. A pool keeps a few connections open and lends them out.\n\n1. **Use your stack's pool.** Examples are HikariCP (Java), SQLAlchemy's built-in pool (Python), `pg.Pool` (Node) and `database/sql` (Go, pooled by default, so check you aren't calling `sql.Open` per request). Create it **once at startup**, not per request.\n\n2. **Keep it small.** Bigger isn't faster. For a database on SSDs, something like 10–20 active connections is a reasonable starting point, then tune by load testing. The limit applies across all instances: 10 instances × 20 connections is 200 on the database.\n\n3. **Return connections promptly.** Use `with`, `try-with-resources`, `defer` or `finally`. Don't hold one while calling external APIs or doing slow non-database work.\n\n4. **Set timeouts.** Limit how long a request waits for a connection and how long a query can run, so overload fails fast instead of piling up. Set a maximum connection lifetime, shorter than any idle cutoff on the server or proxy.\n\n5. **Add an external pooler if needed.** With many app instances or serverless functions on Postgres, use PgBouncer or a managed equivalent such as RDS Proxy. PgBouncer's transaction mode restricts session features such as session-level `SET` and advisory locks, and prepared statement support depends on version and configuration.\n\n**Then measure again.** Track pool wait time, connections in use and query latency. If waits stay high, the cause is often slow queries, missing indexes, N+1 query patterns or long transactions, and a larger pool won't fix those.\n\nIf you tell me your language, database and how you deploy, I can give you a concrete configuration.",
+  "on": "**Use a connection pool.** The app then keeps a set of connections open and reuses them. Each request no longer pays the cost of a new connection.\n\n1. Check that connection setup is the cause. Measure the connect time and the query time under load. Slow queries or locks need a different fix.\n2. Enable the pool in your database driver or framework. Create 1 pool for each app process, not for each request.\n3. Set a small maximum size, for example 10 for each process. A larger pool can make the database slower.\n4. Make sure that (maximum pool size × number of processes, on all servers) stays below the connection limit of the database. Leave spare connections for admin tools, migrations and deployments.\n5. Return each connection to the pool on all code paths, including errors. Use `with`, `using`, `try/finally` or the equivalent in your language. A leaked connection can empty the pool and stop the app.\n6. Set a timeout for the wait for a free connection, so that requests fail instead of waiting without limit.\n7. Set a maximum connection lifetime or a health check, so that the pool replaces dead connections.\n8. Load test again.\n\nIf you have many processes or serverless functions, pools inside the app may not be enough. Use an external pooler, such as PgBouncer for PostgreSQL or ProxySQL for MySQL. **Before you use PgBouncer in transaction mode**, check your code for session state, such as `SET`, session advisory locks, `LISTEN` or temporary tables. This state does not work reliably in that mode. Prepared statements also need a check of your PgBouncer version and driver settings.\n\nWhich database, language and hosting setup do you use? With that information, I can give you the exact pool configuration.",
+  "questions": [
+   {
+    "q": "Why does using a connection pool help an app that slows down under load?",
+    "options": [
+     "It lets open connections be reused, avoiding repeated setup costs",
+     "It caches query results so the database is read less often",
+     "It spreads queries across several copies of the database",
+     "It runs each request's queries in parallel on many connections"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What is advised about how large the pool should be?",
+    "options": [
+     "Match it to the peak number of simultaneous incoming requests",
+     "Keep it modest, since a bigger pool does not mean more speed",
+     "Set it equal to the database's full connection limit per instance",
+     "Start very large and shrink it only if memory runs short"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "When the app runs as many instances or processes, what must be considered about pool size?",
+    "options": [
+     "Only the largest instance's pool counts toward the database limit",
+     "The database divides its limit evenly among instances automatically",
+     "The pools add up, so their combined total affects the database",
+     "Each instance should increase its pool as more instances are added"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "replica": {
+  "prompt": "Users save their profile and then see the old data for a second. We read from a Postgres replica. What can we do?",
+  "off": "This is replication lag breaking **read-your-own-writes**. In rough order of effort:\n\n1. **Use the write's result.** Have the save return the updated row (`UPDATE ... RETURNING *`) and render or cache that on the client, with no refetch. This is often enough if the stale data only appears on the screen right after saving. A reload or another page can still hit a lagging replica.\n\n2. **Read your own profile from the primary.** Send \"my profile\" and settings reads to the primary, and leave views of other people's profiles on the replica. It's simple, and usually cheap because these reads are a small share of traffic. **This is where I'd start**, together with option 1.\n\n3. **Pin to the primary after a write.** After a user saves, route their reads to the primary for a few seconds, using a cookie or a Redis key with a TTL. This covers more than profiles, but it's a guess: if lag exceeds the window, the stale data comes back.\n\n4. **Track the LSN.** This is the precise version of option 3. After the commit, get the position on the primary:\n\n   ```sql\n   SELECT pg_current_wal_lsn();\n   ```\n\n   Store it in the user's session. Before reading, check the replica:\n\n   ```sql\n   SELECT pg_last_wal_replay_lsn() >= $1::pg_lsn;\n   ```\n\n   If false, read from the primary. Run the check and the read on the same replica connection, especially if a load balancer sits in front of several replicas.\n\n5. **Synchronous replication with `synchronous_commit = remote_apply`.** The commit waits until the synchronous standbys have applied the change. You can set it per transaction (`SET LOCAL`), but `synchronous_standby_names` must be configured, and every replica you read from must be among those waited on. Writes get slower, and they can hang if a required standby goes down.\n\nAlso check how large the lag is. On the primary:\n\n```sql\nSELECT application_name, write_lag, flush_lag, replay_lag\nFROM pg_stat_replication;\n```\n\nA full second is more than I'd expect from a healthy replica nearby. Long queries on the replica conflicting with replay, write bursts, or an undersized replica could be the cause. Fixing that shrinks the window but doesn't close it, since asynchronous replication always has some lag.\n\nAlso rule out an application or CDN cache, which can produce the same symptom. If you tell me your stack or ORM, I can sketch the routing code.",
+  "on": "Replication is usually asynchronous, so a read that comes just after a write can reach the replica before the change does. The goal is \"read your own writes\": the user who made a change must see it.\n\n**I recommend that you start with these 2 changes:**\n\n1. Return the saved row from the save request (`UPDATE ... RETURNING *`), and update the UI or client cache with it. Do not fetch the profile again immediately.\n2. After a user saves, send that user's profile reads to the primary for a short time, for example 5 seconds. Store the marker in a place that all app servers can see, such as the session or a signed cookie.\n\nThe first change fixes the screen directly after the save. The second covers page reloads and navigation. The time window is a guess about replication lag, so stale data can still appear if the lag is longer. A cookie or session marker also does not cover the same user on another device.\n\n**If you need a strict guarantee:**\n\n- **Always read the user's own profile from the primary.** This is the simplest option, and it is often cheap enough.\n- **Track the WAL position (LSN).** After the commit, read `pg_current_wal_lsn()` on the primary and store the value for the user. Use the replica only if `pg_last_wal_replay_lsn() >= stored_lsn`. Otherwise, use the primary. Run the check on the same replica that serves the read.\n- **Use synchronous replication with `synchronous_commit = remote_apply`.** The commit waits until the synchronous standbys apply the change. This makes writes slower, and writes can stop if a required standby is down. It covers only the replicas that are listed as synchronous.\n\nAlso check the lag (`replay_lag` in `pg_stat_replication`). A delay of 1 second may be higher than you expect, for example because of long queries on the replica or heavy write load. If you have a cache in front of the database, it can also cause this symptom.",
+  "questions": [
+   {
+    "q": "Why can a user see their old profile data right after saving it?",
+    "options": [
+     "The replica may not yet have applied the change when the read arrives",
+     "The primary delays committing the change until the next read request",
+     "The replica locks the updated row and returns a saved older copy",
+     "The save request returns before the primary has committed the change"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What should the app do with the response to a save so the screen shows the new data?",
+    "options": [
+     "Wait briefly, then request the profile again from the replica",
+     "Have the save return the updated row and display that data",
+     "Clear the client's stored profile and reload the whole page",
+     "Request the profile twice and display whichever arrives last"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "What is the risk of sending a user's reads to the primary for only a few seconds after a save?",
+    "options": [
+     "The primary will reject those reads while the write is replicating",
+     "The replica will stop applying changes until the period has ended",
+     "Old data can still appear if replication takes longer than that period",
+     "Other users' updates will be lost if they save during that period"
+    ],
+    "answer": 2
+   }
+  ]
+ },
+ "ratelimit": {
+  "prompt": "How does a token bucket rate limiter work?",
+  "off": "A token bucket limits the *average* rate of requests while still allowing short bursts.\n\n**The model**\n\n- A bucket holds tokens, up to a maximum **capacity** `C`.\n- Tokens are added at a steady **refill rate** `r` (e.g. 10 per second).\n- Each request spends one token (or more, if it's expensive).\n- If there are enough tokens, the request is allowed. If not, it's rejected (typically HTTP 429) or queued.\n- Tokens that would overflow a full bucket are discarded.\n\n**Implementation**\n\nYou don't need a timer adding tokens. Store the token count and the last update time, and calculate the refill lazily when a request arrives:\n\n```python\nimport time\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_rate):\n        self.capacity = capacity\n        self.refill_rate = refill_rate  # tokens per second\n        self.tokens = capacity          # start full\n        self.last = time.monotonic()\n\n    def allow(self, cost=1):\n        now = time.monotonic()\n        elapsed = now - self.last\n        self.tokens = min(self.capacity, self.tokens + elapsed * self.refill_rate)\n        self.last = now\n\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n```\n\n**Example** with `C = 5` and `r = 1/sec`:\n\n| Time | Event | Tokens after |\n|---|---|---|\n| 0s | 5 requests arrive at once, all allowed | 0 |\n| 0s | 6th request is rejected | 0 |\n| 2s | 2 tokens have refilled, 1 request allowed | 1 |\n| 10s | bucket refills but caps at 5 | 5 |\n\nOver any window of `t` seconds, at most `C + r·t` unit-cost requests get through. So `r` sets the sustained rate and `C` sets how big a burst can be.\n\n**Practical points**\n\n- **Cheap:** it needs only two numbers per client, so per-user or per-IP limiting scales well.\n- **Concurrency:** the refill, check and spend must be atomic. Use a lock in one process (the code above has none), or something like a Redis Lua script across several servers.\n- **Retry hints:** on rejection, the wait is `(cost - tokens) / r` seconds, which you can send as `Retry-After`. This assumes `cost <= C`; otherwise the request can never succeed.\n\n**Compared with alternatives**\n\n- **Leaky bucket (queue form):** requests drain at a constant rate, which smooths out bursts instead of allowing them.\n- **Fixed window counter:** simpler, but can let through up to twice the limit around a window boundary.\n- **Sliding window:** enforces \"N per period\" more strictly, at the cost of more state or an approximation.",
+  "on": "A token bucket rate limiter controls how many requests a client can send in a period. Imagine a bucket that holds tokens:\n\n- The bucket has a maximum size, called the capacity.\n- The limiter adds tokens at a fixed rate, for example 10 tokens each second. When the bucket is full, the limiter discards the extra tokens.\n- Each request removes 1 token. Some systems remove more tokens for an expensive request.\n- If the bucket does not have enough tokens, the limiter rejects or delays the request.\n\nThe capacity sets the largest burst, and the refill rate sets the long-term average. With a capacity of 50 and a rate of 10 per second, an idle client can send 50 requests at once. After that, the client can send about 10 requests each second.\n\nImplementations usually do not use a timer to add tokens. Instead, they store the token count and the time of the last update for each client. When a request arrives, they calculate the refill:\n\n```python\ntokens = min(capacity, tokens + (now - last) * rate)\nlast = now\nif tokens >= 1:\n    tokens -= 1\n    allow()\nelse:\n    reject()\n```\n\nUse a monotonic clock, so that a change to the system time does not affect the count. The read and the update must be atomic. If they are not, concurrent requests can spend the same token. If several servers share one limit, a common solution is to keep the bucket in Redis and update it with a Lua script.",
+  "questions": [
+   {
+    "q": "What happens to newly added tokens when the bucket is already at its maximum?",
+    "options": [
+     "They are thrown away",
+     "They are saved for the next time window",
+     "They raise the maximum size temporarily",
+     "They are shared with other clients' buckets"
+    ],
+    "answer": 0
+   },
+   {
+    "q": "What does the bucket's capacity mainly determine?",
+    "options": [
+     "The long-term average request rate",
+     "The largest burst that can get through",
+     "The speed at which tokens are replaced",
+     "The number of clients that can be tracked"
+    ],
+    "answer": 1
+   },
+   {
+    "q": "How do typical implementations account for tokens added since the previous request?",
+    "options": [
+     "A background timer adds tokens to every bucket",
+     "A scheduled job resets all buckets each second",
+     "They compute it from elapsed time when a request arrives",
+     "They count the logged requests from the past period"
+    ],
+    "answer": 2
+   }
+  ]
+ }
+}</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DATA = JSON.parse($('data').textContent);
+const [PRACTICE, ...TOPICS] = Object.keys(DATA);
+const KEY = 'reading-effort-test-1';
+const VERSIONS = { off: 'Plugin off', on: 'Plugin on' };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+// Markdown: only the parts that the replies use.
+function inline(text) {
+  const codes = [];
+  return esc(text.replace(/(`+)(.+?)\1/g, (_, t, c) => `\u0000${codes.push(c) - 1}\u0000`))
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*([^\s*][^*]*)\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${esc(codes[n].trim())}</code>`);
+}
+const ITEM = /^( *)([-*]|\d+\.) +/, FENCE = /^ *```/, HEAD = /^(#{1,4}) +(.*)/;
+function blocks(lines) {
+  let html = '', i = 0;
+  const cells = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => inline(c.trim().replace(/\\\|/g, '|')));
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (FENCE.test(line)) {
+      const pad = line.search(/\S/), code = [];
+      for (i++; i < lines.length && !FENCE.test(lines[i]); i++) code.push(lines[i].replace(new RegExp(`^ {0,${pad}}`), ''));
+      i++; html += `<pre><code>${esc(code.join('\n'))}</code></pre>`;
+    } else if (HEAD.test(line)) {
+      html += `<h3>${inline(line.match(HEAD)[2])}</h3>`; i++;
+    } else if (/^ *\|/.test(line) && /^ *\|[\s:|-]+$/.test(lines[i + 1] || '')) {
+      html += `<div class="scroll"><table><thead><tr>${cells(line).map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+      for (i += 2; /^ *\|/.test(lines[i] || ''); i++) html += `<tr>${cells(lines[i]).map(c => `<td>${c}</td>`).join('')}</tr>`;
+      html += '</tbody></table></div>';
+    } else if (ITEM.test(line)) {
+      const first = line.match(ITEM), ordered = /\d/.test(first[2]);
+      html += ordered ? `<ol start="${parseInt(first[2])}">` : '<ul>';
+      for (let m; (m = (lines[i] || '').match(ITEM)) && m[1].length === first[1].length && /\d/.test(m[2]) === ordered;) {
+        const body = [lines[i].slice(m[0].length)];
+        for (i++; i < lines.length && (!lines[i].trim() || lines[i].search(/\S/) > m[1].length); i++)
+          body.push(lines[i].slice(Math.min(m[0].length, Math.max(0, lines[i].search(/\S/)))));
+        html += `<li>${blocks(body).replace(/^<p>([\s\S]*?)<\/p>/, '$1')}</li>`;
+      }
+      html += ordered ? '</ol>' : '</ul>';
+    } else {
+      const text = [line.trim()];
+      for (i++; i < lines.length && lines[i].trim() && ![ITEM, FENCE, HEAD].some(r => r.test(lines[i])) && !/^ *\|/.test(lines[i]); i++) text.push(lines[i].trim());
+      html += `<p>${inline(text.join(' '))}</p>`;
+    }
+  }
+  return html;
+}
+
+let state = null;
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+const clear = () => { state = null; try { localStorage.removeItem(KEY); } catch {} };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function view(id) {
+  for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id;
+  scrollTo(0, 0);
+}
+
+// Group A and group B read the same topics with the versions exchanged.
+function begin(form) {
+  const group = form.get('group');
+  const items = TOPICS.slice(0, +form.get('length')).map((topic, i) => ({ topic, version: (i + (group === 'B')) % 2 ? 'on' : 'off' }));
+  state = { format: 1, reader: form.get('reader').trim(), group, english: form.get('english'), started: new Date().toString(),
+    order: [{ topic: PRACTICE, version: 'off' }, ...shuffle(items)], pos: 0, open: false, records: [] };
+  store(); next();
+}
+
+let shownAt, hiddenAt, hiddenMs, current;
+function next(note = '') {
+  if (state.pos >= state.order.length) return finish();
+  const item = state.order[state.pos], total = state.order.length - 1;
+  for (const e of document.querySelectorAll('.ask')) e.textContent = DATA[item.topic].prompt;
+  document.querySelector('.count').textContent = state.pos ? `Answer ${state.pos} of ${total}` : 'Practice. This answer does not count.';
+  Object.assign(document.querySelector('.bar'), { max: total, value: Math.max(0, state.pos - 1) });
+  $('note').textContent = note || (state.pos === Math.floor(total / 2) + 1 ? 'You finished half of the test. Take a break if you want one.' : '');
+  view('prompt');
+}
+$('show').onclick = () => {
+  const item = state.order[state.pos];
+  $('reply').innerHTML = blocks(DATA[item.topic][item.version].split('\n'));
+  state.open = true; store(); view('read');
+  hiddenMs = 0; hiddenAt = null; shownAt = performance.now();
+};
+document.addEventListener('visibilitychange', () => {
+  if ($('read').hidden) return;
+  if (document.hidden) hiddenAt = performance.now();
+  else if (hiddenAt !== null) { hiddenMs += performance.now() - hiddenAt; hiddenAt = null; }
+});
+$('done').onclick = () => {
+  const item = state.order[state.pos];
+  current = { ...item, position: state.pos, words: DATA[item.topic][item.version].split(/\s+/).length,
+    readMs: Math.round(performance.now() - shownAt - hiddenMs), hiddenMs: Math.round(hiddenMs) };
+  $('reply').innerHTML = ''; view('effort');
+};
+$('scale').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="plain" value="${n}">${n}</button>`).join('');
+$('scale').onclick = e => {
+  if (!e.target.value) return;
+  current.effort = +e.target.value;
+  $('questions').innerHTML = DATA[current.topic].questions.map((q, n) => `<fieldset><legend>${esc(q.q)}</legend>` +
+    [...shuffle(q.options.map((text, i) => [text, i])), ['I do not know', -1]].map(([text, i]) =>
+      `<label><input type="radio" name="q${n}" value="${i}" required>${esc(text)}</label>`).join('') + '</fieldset>').join('') + '<button>Next</button>';
+  view('quiz');
+};
+$('questions').onsubmit = e => {
+  e.preventDefault();
+  const form = new FormData(e.target), list = DATA[current.topic].questions;
+  current.answers = list.map((_, n) => +form.get('q' + n));
+  current.correct = list.filter((q, n) => q.answer === current.answers[n]).length;
+  current.total = list.length;
+  if (state.pos) state.records.push(current);
+  state.pos++; state.open = false; store(); next();
+};
+
+// Time uses a geometric mean, so 1 very slow answer has less influence.
+const MEASURES = [
+  { name: 'Reading time', value: r => Math.log(r.readMs), show: v => `${Math.round(Math.exp(v) / 1000)} s`, diff: d => signed((Math.exp(d) - 1) * 100, '%'), better: -1, words: ['faster', 'slower'] },
+  { name: 'Mental effort (1 to 9)', value: r => r.effort, show: v => v.toFixed(1), diff: d => signed(d, '', 1), better: -1, words: ['less effort', 'more effort'] },
+  { name: 'Correct answers', value: r => r.correct / r.total * 100, show: v => `${Math.round(v)}%`, diff: d => signed(d, ' points'), better: 1, words: ['better understanding', 'worse understanding'] },
+];
+const signed = (v, unit, digits = 0) => { const t = Math.abs(v).toFixed(digits); return (+t === 0 ? '' : v > 0 ? '+' : '−') + t + unit; };
+const side = (result, version, m) => mean(result.records.filter(r => r.version === version).map(m.value));
+const usable = r => r && r.format === 1 && typeof r.reader === 'string' && Array.isArray(r.records) &&
+  r.records.every(x => x.readMs > 0 && x.effort >= 1 && x.effort <= 9 && x.total > 0 && x.correct >= 0) &&
+  ['on', 'off'].every(v => r.records.some(x => x.version === v));
+const T95 = [0, 12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04];
+function analyse(results) {
+  return MEASURES.map(m => {
+    const diffs = results.map(r => side(r, 'on', m) - side(r, 'off', m)), d = mean(diffs), n = diffs.length;
+    const sd = n > 1 ? Math.sqrt(diffs.reduce((s, x) => s + (x - d) ** 2, 0) / (n - 1)) : NaN;
+    const margin = n > 2 ? (T95[n - 1] || 2.04) * sd / Math.sqrt(n) : NaN;
+    return { m, off: mean(results.map(r => side(r, 'off', m))), on: mean(results.map(r => side(r, 'on', m))), d, low: d - margin, high: d + margin, clear: Math.abs(d) > margin };
+  });
+}
+function table(rows) {
+  const range = rows.some(r => !isNaN(r.low));
+  return `<div class="scroll"><table><thead><tr><th>Measure</th><th>${VERSIONS.off}</th><th>${VERSIONS.on}</th><th>Difference</th>${range ? '<th>95% range</th>' : ''}</tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.m.name}</td><td>${r.m.show(r.off)}</td><td>${r.m.show(r.on)}</td><td>${r.m.diff(r.d)}</td>${range ? `<td>${r.m.diff(r.low)} to ${r.m.diff(r.high)}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
+}
+
+function finish() {
+  $('own').innerHTML = usable(state)
+    ? table(analyse([state])) + '<p class="mute">These are the results of 1 reader. Only a large difference has a meaning here.</p>'
+    : '<p>There are not enough answers to compare the 2 versions.</p>';
+  view('end');
+}
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
+  a.download = `reading-test-${state.group}-${state.reader.replace(/[^\w-]+/g, '_')}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(state)).then(
+  () => { $('copied').textContent = 'Copied. Paste it into a message to the organizer.'; },
+  () => { $('copied').textContent = 'The browser did not allow the copy. Use the download.'; });
+$('reset').onclick = e => {
+  if (e.target.dataset.sure) { clear(); delete e.target.dataset.sure; e.target.textContent = 'Delete this result and start again'; $('setup').reset(); return view('start'); }
+  e.target.dataset.sure = 1; e.target.textContent = 'Click again to delete this result';
+};
+
+function report(results) {
+  const rows = analyse(results), n = results.length, count = g => results.filter(r => r.group === g).length;
+  const clear = rows.filter(r => r.clear).map(r => r.m.words[Math.sign(r.d) === r.m.better ? 0 : 1]);
+  const notes = [];
+  if (count('A') !== count('B')) notes.push(`Group A has ${count('A')} and group B has ${count('B')} readers. Use the same number in each group, because some topics are more difficult than others.`);
+  if (n < 8) notes.push('With fewer than 8 readers, the test can miss a real difference.');
+  const skipped = results.reduce((s, r) => s + (r.skipped || 0), 0);
+  if (skipped) notes.push(`${skipped} answers are not counted, because the reader reloaded the page while the answer was open.`);
+  notes.push('The 95% range shows how uncertain the difference is. If it includes 0, the test does not show a difference. It does not prove that there is none.');
+  $('verdict').textContent = n < 3 ? 'Too few readers for a conclusion' : clear.length ? `Plugin on: ${clear.join(', ')}` : 'No clear difference';
+  const english = ['yes', 'no'].map(e => [e, results.filter(r => r.english === e)]).filter(([, l]) => l.length);
+  $('group').innerHTML = `<p>${n} ${n === 1 ? 'reader' : 'readers'}, ${results.reduce((s, r) => s + r.records.length, 0)} answers.</p>` + table(rows) +
+    notes.map(t => `<p class="mute">${esc(t)}</p>`).join('') +
+    (english.length === 2 ? english.map(([e, l]) => `<h2>English is ${e === 'yes' ? '' : 'not '}the first language (${l.length})</h2>${table(analyse(l))}`).join('') : '') +
+    `<h2>Each reader</h2><div class="scroll"><table><thead><tr><th>Reader</th><th>Group</th>${MEASURES.map(m => `<th>${m.name}</th>`).join('')}</tr></thead><tbody>` +
+    results.map(r => `<tr><td>${esc(r.reader)}</td><td>${esc(r.group)}</td>${analyse([r]).map(x => `<td>${x.m.diff(x.d)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  view('compare');
+}
+$('files').onchange = async e => {
+  const good = new Map(), bad = [];
+  for (const file of e.target.files) {
+    try { const r = JSON.parse(await file.text()); if (!usable(r)) throw 0; good.set(r.reader + '|' + r.started, r); } catch { bad.push(file.name); }
+  }
+  e.target.value = '';
+  $('fileerror').textContent = bad.length ? `These files are not complete result files: ${bad.join(', ')}. Nothing was compared.` : '';
+  if (!bad.length && good.size) report([...good.values()]);
+};
+$('back').onclick = () => view('start');
+$('setup').onsubmit = e => { e.preventDefault(); begin(new FormData(e.target)); };
+
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (state) {
+  // After a reload, the reader has already seen an open answer. Do not count it.
+  const lost = state.open;
+  if (lost) { if (state.pos) state.skipped = (state.skipped || 0) + 1; state.pos++; state.open = false; store(); }
+  next(lost ? 'The page was reloaded while an answer was open, so that answer does not count.' : 'Your progress was kept.');
+}
+}
+</script>
+</body>
+</html>
