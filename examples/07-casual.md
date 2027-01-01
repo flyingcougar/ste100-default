@@ -16,14 +16,12 @@ I finally shipped my side project this weekend, feeling great!
 <tr>
 <td valign="top">
 
-Congratulations! Shipping is the part a lot of side projects never reach, and finishing one right before New Year's is a nice way to close out 2026. What did you build?
+Congratulations! Shipping is the part a lot of side projects never reach, so that's a good way to kick off the new year. What did you build?
 
 </td>
 <td valign="top">
 
-Congratulations! Shipping a side project is a big step, and many of them never get that far. I'm glad you're feeling great about it.
-
-What did you build?
+Congratulations! Getting a side project all the way to shipped is the part most people never reach, so enjoy this one. What did you build?
 
 </td>
 </tr>

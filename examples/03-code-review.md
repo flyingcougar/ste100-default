@@ -16,51 +16,50 @@ Select a title to close or open that reply.
 <details open>
 <summary><b>Plugin off</b></summary>
 
-**This has a SQL injection vulnerability, so fix that before merging.** `u` is concatenated straight into the query. Passing `"1 OR 1=1"` returns an arbitrary user, and depending on the database and driver, `UNION` or stacked queries could expose or destroy other data.
+**This has a SQL injection vulnerability; fix it before merging.** `u` is concatenated straight into the query, so `u = "1 OR 1=1"` matches every user, and other payloads may read data from other tables.
+
+Other problems:
+
+- **Missing user:** `[0]` raises an unhelpful `IndexError` when no row matches, if `execute` returns a list.
+- **Result type:** if `db` is a standard DB-API connection or cursor such as `sqlite3`, `execute` returns a cursor, and `[0]` raises `TypeError`.
+- **Integer IDs:** passing `get(5)` raises `TypeError` because you can't concatenate a string and an int.
+- **`select *`:** this can leak sensitive columns such as password hashes to callers, and the result changes when the schema does.
+- **Naming:** `get`, `u` and `q` don't say what is being fetched or passed in.
+
+A fixed version, assuming `sqlite3`:
 
 ```python
-def get_user_by_id(user_id: int):
-    rows = db.execute("select * from users where id = ?", (user_id,))
-    return next(iter(rows), None)
+def get_user(user_id):
+    query = "SELECT id, name, email FROM users WHERE id = ?"
+    return db.execute(query, (user_id,)).fetchone()  # None if not found
 ```
 
-The placeholder varies by driver: `?` for sqlite3, `%s` for psycopg and most MySQL drivers. With SQLAlchemy, use `text("... where id = :id")` and pass `{"id": user_id}`. I've assumed `db.execute` returns an iterable of rows. If it returns a DB-API cursor, `.fetchone()` is cleaner (and `cursor[0]` in your version would fail).
+Replace the column list with the ones you need. The placeholder depends on the driver: `psycopg` and most MySQL drivers use `%s` instead of `?`. If you use a custom `db` wrapper, keep the parameter separate from the SQL and adjust the fetch call to match.
 
-Other issues:
-
-- **Missing user:** `[0]` raises a bare `IndexError` when nothing matches. Return `None`, as above, or raise a specific "user not found" error, and check that callers handle it.
-- **Integer IDs:** `"..." + u` raises `TypeError` if `u` is an `int`. Parameterizing fixes this.
-- **`select *`:** this can leak sensitive columns such as password hashes to callers, and the row shape changes with the schema. List the columns you need.
-- **Naming:** `get` and `u` say nothing about what is fetched or what's expected.
-- **Authorization:** if `u` comes from a request, check that the caller is allowed to read that user. Parameterizing won't stop someone from requesting another user's ID.
+If callers expect an exception for a missing user, check for `None` and raise a specific one such as `UserNotFound`. Also check that the caller is authorized to view that ID, since parameterizing the query doesn't stop one user from requesting another's record.
 
 </details>
 
 <details open>
 <summary><b>Plugin on</b></summary>
 
-**This code has a SQL injection vulnerability. Fix it before you use the code.**
+The main problem is **SQL injection**: `u` goes directly into the query text. An input such as `0 OR 1=1` matches every row, and a `UNION SELECT` can read other tables.
 
-### Problems
-
-1. **SQL injection (critical).** The function adds `u` directly to the query text. If `u` is `"0 OR 1=1"`, the query matches every user, and the function returns one of them. An attacker may also be able to read other data with `UNION`.
-2. **No handling for a missing user.** If no row matches, `[0]` raises `IndexError` (if `execute` returns a list).
-3. **The return type of `execute` matters.** Many drivers return a cursor, which does not support `[0]`. With such a driver, use `.fetchone()`.
-4. **`select *` returns every column.** This can include sensitive data, such as password hashes. It is safer to name the columns that you need.
-5. **Unclear names.** `get` and `u` do not show that the function gets a user by ID.
-
-### Suggested fix
+Use a parameterized query:
 
 ```python
-def get_user_by_id(user_id: int):
-    query = "SELECT id, name FROM users WHERE id = ?"  # use your own column names
-    return db.execute(query, (user_id,)).fetchone()  # None if no user matches
+def get_user(user_id):
+    rows = db.execute("select * from users where id = ?", (user_id,)).fetchall()
+    return rows[0] if rows else None
 ```
 
-The `?` placeholder works with `sqlite3`. Other drivers may use a different placeholder, for example `%s` in `psycopg`. The `.fetchone()` call also depends on your `db` object.
+The placeholder depends on the driver: `sqlite3` uses `?`, and `psycopg` and most MySQL drivers use `%s`. I do not know what `db` is, so check the `.fetchall()` call too.
 
-The type hint `int` does not check the value at run time. If `user_id` comes from a request, validate it there.
+Other points:
 
-Also check that the caller has permission to read this user. This function does not check permission, so the check must occur somewhere else.
+- **Missing user:** `[0]` fails if no row matches. The new code returns `None`, so callers must handle that value. If a missing user is an error, raise a clear exception instead.
+- **Authorization:** parameters do not control who can read which user. If `u` comes from a request, check that the caller may access that record.
+- **`select *`:** it can expose sensitive columns, such as password hashes. Select only the columns that you need.
+- **Names:** `get_user` and `user_id` say more than `get` and `u`. If you rename them, update the callers.
 
 </details>

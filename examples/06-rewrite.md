@@ -16,14 +16,14 @@ Make this clearer: 'In the event that the job has not been able to be completed,
 <tr>
 <td valign="top">
 
-"If the job didn't complete, ops can re-run it as long as the lock was released. If it wasn't, escalate."
+"If the job doesn't complete, ops can re-run it as long as the lock was released. If the lock wasn't released, escalate."
+
+This assumes "may potentially" means ops is allowed to re-run it. If re-running is expected, change "can re-run it" to "should re-run it".
 
 </td>
 <td valign="top">
 
-"If the job could not be completed and the lock was released, ops may re-run it. If the lock was not released, ops should escalate."
-
-The original does not say who should escalate. I assumed ops, so change that if another team does it.
+If the job could not be completed, ops may be able to re-run it, but only if the lock was released. Otherwise, the problem should be escalated.
 
 </td>
 </tr>

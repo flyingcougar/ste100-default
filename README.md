@@ -1,28 +1,59 @@
 # ste100-default
 
-Simplified Technical English for coding agents, on by default for technical work. It installs as a Claude Code plugin. [Other agents](#other-agents) use a rule file and a skill.
+Claude Code replies that are written to be understood on the first read: short sentences, plain words, and one name for each thing. Warnings and conditions stay in.
 
-This project is unofficial. It is inspired by [ASD-STE100](https://www.asd-ste100.org/). ASD does not endorse it. It does not include the ASD-STE100 dictionary, and it cannot make a text compliant with the standard.
+This plugin applies ideas from Simplified Technical English to technical replies and documents, and it is on by default. It is for people who read a lot of agent output, and for readers whose first language is not English. In a [small test](examples/README.md#measured-comparison), sentences over 20 words fell from 21% to 7%.
+
+[Other agents](#other-agents) use a rule file and a skill.
+
+This project is unofficial. It is inspired by [ASD-STE100](#about-asd-ste100). ASD does not endorse it. It does not include the ASD-STE100 dictionary, and it cannot make a text compliant with the standard.
 
 ## Example
 
-Prompt: "Make this clearer: 'In the event that the job has not been able to be completed, it may potentially be re-run by ops, provided the lock was released, otherwise escalation should take place.'"
+Prompt: "I committed a secret to git and pushed it. What do I do?"
 
-| Plugin off | Plugin on |
-|---|---|
-| "If the job didn't complete, ops can re-run it as long as the lock was released. If it wasn't, escalate." | "If the job could not be completed and the lock was released, ops may re-run it. If the lock was not released, ops should escalate." |
+These are the parts of the 2 replies about the git history:
 
-The reply with the plugin keeps the strength of "may" and "should". The original does not say who should escalate. The reply assumes that it is ops, and a note after it (not shown here) tells the user to check this.
+<table>
+<tr>
+<th width="50%">Plugin off</th>
+<th width="50%">Plugin on</th>
+</tr>
+<tr>
+<td valign="top">
+
+4. **Optionally, scrub the history.** This matters less once the secret is dead. Use [git-filter-repo](https://github.com/newren/git-filter-repo) on a fresh clone:
+
+   ```sh
+   # replacements.txt contains the old secret, one per line
+   git filter-repo --sensitive-data-removal --replace-text ../replacements.txt
+   git push --force --mirror origin
+   ```
+
+   `--sensitive-data-removal` needs a recent version (2.47+). A force push rewrites shared history, so tell collaborators first. They should re-clone, because merging from an old clone can bring the secret back. Delete `replacements.txt` afterwards.
+
+</td>
+<td valign="top">
+
+**Warning:** This rewrites history and needs a force push. It can destroy other people's work, so tell your team first and ask them to push their work and stop pushing.
+
+1. Install [`git-filter-repo`](https://github.com/newren/git-filter-repo).
+2. Make a fresh clone, and `cd` into it.
+3. Create a file `../replacements.txt`, outside the repository, that contains the secret on one line.
+4. Run `git filter-repo --replace-text ../replacements.txt`. To remove a whole file instead, run `git filter-repo --invert-paths --path path/to/file`.
+5. Add the remote again with `git remote add origin <url>`, because `git filter-repo` removes it.
+6. Run `git push --force --all origin`.
+7. Run `git push --force --tags origin`.
+8. Delete `../replacements.txt`.
+9. Tell your team to clone again. A push from an old clone can bring the secret back.
+
+</td>
+</tr>
+</table>
+
+With the plugin on, the warning comes before the force push, and most steps have 1 action. With the plugin off, the warning comes after the command.
 
 See [examples](examples/README.md) for 7 full replies with the plugin off and on.
-
-## About ASD-STE100
-
-ASD-STE100 Simplified Technical English is a controlled language. It has writing rules and a dictionary of approved words. It started as a way to make aerospace maintenance documentation clear to readers who are not native English speakers. ASD, the Aerospace, Security and Defence Industries Association of Europe, maintains it.
-
-- [Official site](https://www.asd-ste100.org/): you can request the standard there.
-
-This project applies a small part of those ideas to the replies and documents of coding agents.
 
 ## What you get
 
@@ -103,7 +134,7 @@ Then start a new session. To turn it on again, use `enable` in place of `disable
 - The plugin forces its output style while it is enabled. It **overrides your `outputStyle` setting**. To go back, [turn it off](#turn-it-off).
 - If two enabled plugins force an output style, Claude Code uses only one of them.
 - The style is an instruction to the model. Nothing enforces it.
-- Replies are usually shorter. In a test of version 0.2.2 with 7 prompts and 3 runs each, replies had about 14% fewer words. The difference was about 22% for the 4 ordinary prompts, and about 5% for the 3 prompts about security, data loss, or production risk. For those topics, the style asks for complete replies. If you want more detail, ask for it.
+- Replies are usually shorter. In a separate test of version 0.2.2 with 7 technical prompts and 3 runs each, replies had about 14% fewer words. The difference was about 22% for the 4 ordinary prompts, and about 5% for the 3 prompts about security, data loss, or production risk. For those topics, the style asks for complete replies. Some of them are longer with the plugin on, such as the reply about a leaked secret in the [examples](examples/04-procedure.md). If you want more detail, ask for it.
 - The style does not apply to subagents, except forks. A document that a subagent writes may not follow it.
 
 ## Use the rewrite skill
@@ -172,6 +203,14 @@ npx skills add flyingcougar/ste100-default -g
 ```
 
 The skill alone does **not** make the style always on.
+
+## About ASD-STE100
+
+ASD-STE100 Simplified Technical English is a controlled language. It has writing rules and a dictionary of approved words. It started as a way to make aerospace maintenance documentation clear to readers who are not native English speakers. ASD, the Aerospace, Security and Defence Industries Association of Europe, maintains it.
+
+- [Official site](https://www.asd-ste100.org/): you can request the standard there.
+
+This project applies a small part of those ideas to the replies and documents of coding agents.
 
 ## Acknowledgments
 
