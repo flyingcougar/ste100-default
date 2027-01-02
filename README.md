@@ -24,14 +24,17 @@ See [7 full replies](examples/README.md) with the plugin off and on.
 
 ## Install
 
-In Claude Code, run these commands one at a time:
+Run these commands in a terminal, one at a time:
 
-```
-/plugin marketplace add flyingcougar/ste100-default
-/plugin install ste100@ste100-default
+```bash
+claude plugin marketplace add flyingcougar/ste100-default
 ```
 
-Then start a new session.
+```bash
+claude plugin install ste100@ste100-default
+```
+
+Then start a new Claude Code session.
 
 **Note:** while the plugin is enabled, it overrides your `outputStyle` setting.
 

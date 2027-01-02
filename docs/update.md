@@ -12,7 +12,7 @@ claude plugin update ste100@ste100-default
 
 Then start a new session.
 
-To get new versions automatically, run `/plugin`, open **Marketplaces**, select `ste100-default`, and enable auto-update.
+To get new versions automatically, run `/plugin` in a Claude Code session, open **Marketplaces**, select `ste100-default`, and enable auto-update.
 
 ## If the update fails
 
