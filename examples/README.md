@@ -30,6 +30,16 @@ This comparison uses the first 6 prompts in the table, 3 runs each. It does not 
 
 The sentence counter is approximate. It does not count code, tables, or headings. No person has tested whether the replies are easier to read.
 
+A separate test of version 0.2.2 measured reply length. It used 7 technical prompts, 3 runs each.
+
+| Prompts | Fewer words with the plugin on |
+|---|---|
+| All 7 prompts | about 14% |
+| 4 ordinary prompts | about 22% |
+| 3 prompts about security, data loss, or production risk | about 5% |
+
+For the last group, the style asks for complete replies.
+
 ## Run a comparison yourself
 
 Run a prompt without the plugin:
